@@ -1,0 +1,5 @@
+# a configuracao real tem a senha de administracao
+station/config.json
+__pycache__/
+*.pyc
+*.wav
