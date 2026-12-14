@@ -1,0 +1,75 @@
+--- /tmp/claude-1000/s/646340139364/scratchpad/server.orig.py	2026-12-14 15:15:05.846692254 -0300
++++ /home/projetosdr/ifsc-sdr/station/server.py	2026-12-14 15:15:14.003711588 -0300
+@@ -25,6 +25,7 @@
+ import os
+ import secrets
+ import shutil
++import signal
+ import socket
+ import struct
+ import subprocess
+@@ -54,7 +55,7 @@
+     def ifft(x, axis=-1):
+         return np.fft.ifft(x, axis=axis).astype(np.complex64)
+ 
+-VERSION = "1.0.0"
++VERSION = "1.0.1"
+ log = logging.getLogger("ifsc-sdr")
+ HERE = os.path.dirname(os.path.abspath(__file__))
+ 
+@@ -424,6 +425,15 @@
+         self.stop_evt.set()
+ 
+ 
++def _die_with_parent():  # pragma: no cover
++    """No Linux, o filho recebe SIGTERM se o servidor morrer (ate por SIGKILL)."""
++    try:
++        import ctypes
++        ctypes.CDLL("libc.so.6", use_errno=True).prctl(1, signal.SIGTERM)  # PR_SET_PDEATHSIG
++    except Exception:
++        pass
++
++
+ class RtlTcpSource(SourceBase):
+     CHUNK = 131072  # bytes (65536 amostras IQ, ~32 ms a 2,048 MS/s)
+ 
+@@ -452,7 +462,8 @@
+         args = [exe, "-a", self.host, "-p", str(self.port), "-s", str(self.fs), "-d", self.dev] + self.extra
+         log.info("iniciando: %s", " ".join(args))
+         try:
+-            self.proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
++            self.proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
++                                         preexec_fn=_die_with_parent if sys.platform.startswith("linux") else None)
+         except OSError as e:
+             self.status(False, "falha ao iniciar rtl_tcp: %s" % e)
+             return False
+@@ -510,6 +521,12 @@
+                     pass
+         if self.proc is not None and self.proc.poll() is None:
+             self.proc.terminate()
++            try:
++                self.proc.wait(3)
++            except subprocess.TimeoutExpired:
++                self.proc.kill()
++                self.proc.wait()
++            log.info("rtl_tcp encerrado")
+ 
+     def run(self):
+         buf = bytearray(self.CHUNK)
+@@ -1046,8 +1063,15 @@
+     asyncio.create_task(st.users_task())
+     log.info("IFSC SDR %s no ar: http://%s:%d  (WebSocket em /ws, status em /status.json)",
+              VERSION, "localhost" if h["host"] in ("0.0.0.0", "::") else h["host"], int(h["port"]))
++    stop = asyncio.Event()
++    for sig in (signal.SIGTERM, signal.SIGHUP):  # kill e systemctl stop: sair limpo, fechando o rtl_tcp
++        try:
++            st.loop.add_signal_handler(sig, stop.set)
++        except (NotImplementedError, AttributeError, ValueError):
++            pass
+     try:
+-        await asyncio.Event().wait()
++        await stop.wait()
++        log.info("sinal recebido, encerrando")
+     finally:
+         st.source.stop()
+         await runner.cleanup()

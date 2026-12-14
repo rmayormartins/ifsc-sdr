@@ -1,0 +1,13 @@
+[Unit]
+Description=IFSC SDR - tunel HTTPS (Cloudflare)
+After=network-online.target ifsc-sdr.service
+Wants=network-online.target
+
+[Service]
+User=projetosdr
+ExecStart=/home/projetosdr/ifsc-sdr/tunnel.sh
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
