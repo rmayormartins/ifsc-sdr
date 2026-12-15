@@ -83,6 +83,7 @@ label{color:var(--dim);font-size:12px}
 @media(max-width:560px){.wrap{padding:0 10px 50px}.top{padding:6px 10px;gap:4px 10px;font-size:11px}.top nav,#clock{display:none}.led{gap:4px}.fdisp{font-size:26px}#wf,#wfov{height:240px}#spec{height:110px}}
 .chv canvas{display:block;width:100%;border:1px solid var(--ln);border-radius:3px;background:#030506}
 #chspec{height:70px}#chwf{height:110px;margin-top:4px;cursor:crosshair}
+#pbw{display:block;width:100%;height:46px;margin:8px 0 2px;cursor:ew-resize;border:1px solid var(--ln);border-radius:3px;touch-action:none}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .tile{background:var(--pn);border:1px solid var(--ln);border-left:3px solid var(--or);border-radius:4px;padding:8px 12px;position:relative;min-width:0}
 .tile.g{border-left-color:var(--amb)}.tile.c{border-left-color:var(--cy)}
@@ -214,6 +215,7 @@ body.dragging,body.dragging *{user-select:none!important}
   </div>
   <div class="rxctl">
     <div class="grp"><div class="l"><span>filtro</span><span id="pb-txt"></span></div><div class="chips" id="bws"></div>
+      <canvas id="pbw" title="Arraste para alargar ou estreitar o filtro (a roda também ajusta); a faixa laranja na cascata acompanha"></canvas>
       <div class="r"><label title="Ajuste fino em torno do último ponto sintonizado">fino</label><input type="range" id="fine" min="-2000" max="2000" step="1" value="0" style="width:150px"><span class="v" id="fine-v">0 Hz</span><button class="btn sm" id="fine-0" title="Volta o ajuste fino para o centro">0</button></div>
       <div class="r"><label>passo <select id="step"></select></label><label title="Tom do CW em Hz">tom CW <input type="number" id="pitch" value="700" min="300" max="1200" step="50" style="width:70px"></label></div></div>
     <div class="grp"><div class="l"><span>áudio</span><span id="aud-txt" class="dim"></span></div>
@@ -229,7 +231,7 @@ body.dragging,body.dragging *{user-select:none!important}
       <div class="r dim" style="font-size:11px">O WAV fica no seu computador; nada é gravado na estação.</div></div>
   </div>
   <div class="rxbot">
-    <div class="grp chv"><div class="l"><span id="chv-title">canal ±8 kHz</span><span class="dim" id="chv-help">arraste ou gire a roda para o ajuste fino</span></div><canvas id="chspec"></canvas><canvas id="chwf"></canvas><div class="rsz" data-rs="chwf" title="arraste a borda para mudar a altura"></div></div>
+    <div class="grp chv"><div class="l"><span id="chv-title">canal ±8 kHz</span><span class="dim" id="chv-help">meio: ajuste fino; bordas: largura</span></div><canvas id="chspec"></canvas><canvas id="chwf"></canvas><div class="rsz" data-rs="chwf" title="arraste a borda para mudar a altura"></div></div>
     <div class="vrsz" data-vs="rxbot" title="arraste a borda para mudar a largura"></div>
     <div class="tiles">
       <div class="tile g"><div class="l">sinal no filtro</div><div class="v" id="t-sig">-</div><div class="meter"><i id="sm-bar"></i><b id="sm-peak"></b></div><div class="u" id="t-sig-u">relativo ao fundo de escala do RTL-SDR</div></div>
@@ -316,8 +318,9 @@ body.dragging,body.dragging *{user-select:none!important}
                                                      → áudio mono 32 kHz</pre>
 <p>O RTL-SDR Blog V4 cobre tudo sem troca de cabo: abaixo de 28,8 MHz ele liga sozinho um upconverter interno e uma entrada própria de HF; acima, sintoniza direto (FM, aviação, 2 m, marítimo, 70 cm, ISM, até cerca de 1,7 GHz). Com outros dongles a estação também aceita um upconverter externo ou a amostragem direta do V3 (veja o README). A janela (a taxa de amostragem, 2,048 MHz) é única para a estação inteira; dentro dela cada ouvinte escolhe a sua frequência, porque o servidor recorta para cada um o seu canal e a demodulação é feita no navegador de quem escuta. Quando alguém troca a banda, a janela muda para todos, e por isso há uma espera configurável entre trocas quando mais gente está ouvindo.</p>
 <h3>SINTONIA</h3>
-<p><b class="amb">Na cascata</b>: clique sintoniza; arrastar a faixa laranja (a passagem do filtro) move a sintonia; arrastar o resto desloca a vista quando há zoom; a roda aproxima. <b class="amb">Ajuste fino</b>: o controle "fino" vai até ±2 kHz em torno do último ponto clicado; no quadro "canal ±8 kHz", arrastar move a sintonia (com <kbd>Shift</kbd>, dez vezes mais devagar) e a roda anda 10 Hz por passo (1 Hz com <kbd>Shift</kbd>, 100 Hz com <kbd>Ctrl</kbd>). <b class="amb">Dígitos</b>: roda do mouse, ou clique na metade de cima (soma) e de baixo (subtrai). <b class="amb">Tamanho</b>: as bordas com uma alça no meio são arrastáveis. As horizontais (entre o espectro, a cascata e a escala, e embaixo das cascatas pequenas, do texto do decodificador e da lista de emissoras) mudam a altura; as verticais (entre o quadro do canal e os indicadores, e entre o espectro do decodificador e o texto) mudam a largura. Duplo clique numa borda volta ao tamanho padrão; o resto fica salvo neste navegador.</p>
-<p><kbd>←</kbd> <kbd>→</kbd> sintonia pelo passo, com <kbd>Shift</kbd> dez vezes mais; <kbd>+</kbd> <kbd>-</kbd> zoom; <kbd>A</kbd> AM, <kbd>U</kbd> USB, <kbd>L</kbd> LSB, <kbd>C</kbd> CW, <kbd>F</kbd> NFM, <kbd>W</kbd> WFM; <kbd>espaço</kbd> mudo; <kbd>R</kbd> gravar. O endereço da página guarda a frequência e o modo (<code>#f=9580&amp;m=am</code>), então dá para mandar o link de uma estação para alguém.</p>
+<p><b class="amb">Ouvir</b>: o botão OUVIR liga o áudio; clicar de novo silencia, e outro clique volta a tocar (a cascata e o decodificador continuam funcionando em silêncio). <b class="amb">Largura do filtro</b>: além dos botões prontos, arraste no controle do painel FILTRO (a borda laranja vai para onde está o mouse; a roda também ajusta; se a cascata estiver longe demais para mostrar a faixa, ela aproxima sozinha, e o botão 1× volta) ou pegue a borda da faixa laranja na cascata ou no quadro do canal; a faixa na cascata alarga ou estreita na hora, e a largura de cada modo fica salva neste navegador.</p>
+<p><b class="amb">Na cascata</b>: clique sintoniza; arrastar o meio da faixa laranja (a passagem do filtro) move a sintonia, e arrastar a borda dela muda a largura (com zoom, quando a faixa fica larga o bastante para pegar a borda); arrastar o resto desloca a vista quando há zoom; a roda aproxima. <b class="amb">Ajuste fino</b>: o controle "fino" vai até ±2 kHz em torno do último ponto clicado; no quadro "canal ±8 kHz", arrastar move a sintonia (com <kbd>Shift</kbd>, dez vezes mais devagar) e a roda anda 10 Hz por passo (1 Hz com <kbd>Shift</kbd>, 100 Hz com <kbd>Ctrl</kbd>). <b class="amb">Dígitos</b>: roda do mouse, ou clique na metade de cima (soma) e de baixo (subtrai). <b class="amb">Tamanho</b>: as bordas com uma alça no meio são arrastáveis. As horizontais (entre o espectro, a cascata e a escala, e embaixo das cascatas pequenas, do texto do decodificador e da lista de emissoras) mudam a altura; as verticais (entre o quadro do canal e os indicadores, e entre o espectro do decodificador e o texto) mudam a largura. Duplo clique numa borda volta ao tamanho padrão; o resto fica salvo neste navegador.</p>
+<p><kbd>←</kbd> <kbd>→</kbd> sintonia pelo passo, com <kbd>Shift</kbd> dez vezes mais; <kbd>+</kbd> <kbd>-</kbd> zoom; <kbd>A</kbd> AM, <kbd>U</kbd> USB, <kbd>L</kbd> LSB, <kbd>C</kbd> CW, <kbd>F</kbd> NFM, <kbd>W</kbd> WFM; <kbd>espaço</kbd> silencia e volta (o mesmo que clicar em OUVIR de novo); <kbd>R</kbd> gravar. O endereço da página guarda a frequência e o modo (<code>#f=9580&amp;m=am</code>), então dá para mandar o link de uma estação para alguém.</p>
 <h3>MODOS</h3>
 <p><b class="amb">AM</b> detector de envoltória com AGC pela portadora: radiodifusão em ondas médias e curtas, WWV, aviação. <b class="amb">USB/LSB</b> banda lateral única: fonia de radioamador (LSB abaixo de 10 MHz, USB acima por convenção) e modos digitais (FT8, PSK31 e RTTY em USB). <b class="amb">CW</b> telegrafia: o filtro estreito fica centrado na frequência mostrada e o batimento sai no tom escolhido. <b class="amb">NFM</b> FM de faixa estreita: 2 m, 70 cm, marítimo, 10 m. <b class="amb">WFM</b> FM comercial (mono): demodulado na estação, porque ocupa 200 kHz.</p>
 <h3>DECODIFICADOR</h3>
@@ -341,9 +344,9 @@ body.dragging,body.dragging *{user-select:none!important}
 
 <footer>
   <span>IFSC SDR <span id="ver"></span></span>
-  <span>Inspirado no <a href="https://github.com/jpmsb/IFSCSDR" target="_blank" rel="noopener">IFSCSDR</a>, feito no IFSC SJ.</span>
+  <span>Código: <a href="https://github.com/rmayormartins/ifsc-sdr" target="_blank" rel="noopener">github.com/rmayormartins/ifsc-sdr</a></span>
   <span>Driver RTL2832U/R820T por WebUSB: webrtlsdr de Jacobo Tarrío (Apache 2.0), embutido sem alterações.</span>
-  <span>Faixas de radioamador: plano da IARU Região 2; radiodifusão: faixas da UIT. Confira sempre a regulamentação da Anatel.</span>
+  <span>Quadro de faixas simplificado a partir do PDFF da Anatel e do plano da UIT para a Região 2; para uso oficial, vale o PDFF.</span>
 </footer>
 </div>
 <div id="toasts"></div>
@@ -358,7 +361,7 @@ var WebRTL=(()=>{var d=Object.defineProperty;var T=Object.getOwnPropertyDescript
 // estação tiver um endereço público fixo. Vazio = abre a DEMO.
 // =====================================================================
 const DEFAULT_SERVER = '';
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -787,7 +790,7 @@ class ChannelView {
   setReal(real){
     if (real === this.real) return; this.real = real; this.fill = 0; this.acc.fill(0); this.cnt = 0;
     $('chv-title').textContent = real ? 'áudio WFM 0 a 16 kHz' : 'canal ±8 kHz';
-    $('chv-help').textContent = real ? 'demodulado na estação' : 'arraste ou gire a roda para o ajuste fino';
+    $('chv-help').textContent = real ? 'demodulado na estação' : 'meio: ajuste fino; bordas: largura';
   }
   push(iq, f){
     this.setReal(false); this.center = f; this.rate = S.chRate; const n = iq.length >> 1;
@@ -818,7 +821,7 @@ class ChannelView {
     this.last = db; this.draw(db);
   }
   xOf(df){ return (df / S.chRate + 0.5) * this.sp.width; }
-  draw(db){
+  drawSpec(db){
     const d = this.d, W = this.sp.width, H = this.sp.height, ctx = this.sp.getContext('2d'), real = this.real;
     ctx.fillStyle = '#030506'; ctx.fillRect(0, 0, W, H);
     const off = S.freq - this.center, [pl, ph] = passband(S.mode, S.bw[S.mode]);
@@ -829,6 +832,10 @@ class ChannelView {
     if (!real){ const xf = this.xOf(off); ctx.strokeStyle = '#ffb347'; ctx.beginPath(); ctx.moveTo(xf, 0); ctx.lineTo(xf, H); ctx.stroke(); }
     ctx.fillStyle = '#4f6369'; ctx.font = (9.5*d) + 'px ' + getComputedStyle(document.body).fontFamily; ctx.textBaseline = 'top';
     ctx.fillText(real ? '0' : '-8 kHz', 3*d, 2*d); ctx.textAlign = 'right'; ctx.fillText(real ? (this.rate/2000) + ' kHz' : '+8 kHz', W - 3*d, 2*d); ctx.textAlign = 'left';
+  }
+  draw(db){
+    this.drawSpec(db);
+    const d = this.d, W = this.sp.width, real = this.real, off = S.freq - this.center, [pl, ph] = passband(S.mode, S.bw[S.mode]);
     const w = this.wf, wc = w.getContext('2d'), WW = w.width, HH = w.height;
     wc.drawImage(w, 0, 0, WW, HH - 1, 0, 1, WW, HH - 1);
     const img = wc.createImageData(WW, 1), px = new Uint32Array(img.data.buffer);
@@ -1025,7 +1032,7 @@ class RemoteSource {
     else this.tuneTimer = setTimeout(() => { this.lastTune = performance.now(); this.send({t:'tune', f:S.freq, m:S.mode}); }, 70);
   }
   preset(id, f){ const o = {t:'preset', id}; if (f != null) o.f = f; this.send(o); }
-  center(c, f){ this.send({t:'center', f:c, tune:f}); }
+  jump(c, f){ this.send({t:'center', f:c, tune:f}); }
   stop(){ this.closed = true; clearTimeout(this.timer); clearTimeout(this.tuneTimer); clearInterval(this.pingT); if (this.ws){ const w = this.ws; this.ws = null; w.close(); } }
 }
 
@@ -1098,7 +1105,7 @@ class DemoSource {
     if (m && m !== this.mode){ this.mode = m; const el = (performance.now() - this.t0)/1000; this.ns = Math.floor(el*this.ch); this.na = Math.floor(el*32000); }
   }
   preset(id, f){ const p = S.presets.find(x => x.id === id); if (!p) return; this.setCenter(p.center, id); this.f = f != null ? f : p.freq; this.h.json({t:'tuned', f:this.f}); }
-  center(c, f){ this.setCenter(c, ''); this.f = f; this.h.json({t:'tuned', f}); }
+  jump(c, f){ this.setCenter(c, ''); this.f = f; this.h.json({t:'tuned', f}); }
   setCenter(c, id){ this.center = c; this.h.json({t:'center', center:c, preset:id, by:'local'}); }
   tick(){
     const now = performance.now(), el = (now - this.t0)/1000;
@@ -1320,7 +1327,7 @@ class UsbSource {
   }
   tune(f, m){ if (m) this.mode = m; if (this.w) this.w.postMessage({t:'tune', f, wide:this.mode === 'wfm'}); }
   preset(id, f){ const p = S.presets.find(x => x.id === id); if (!p) return; this.setCenter(p.center, id); const ff = f != null ? f : p.freq; this.tune(ff); this.h.json({t:'tuned', f:ff}); }
-  center(c, f){ this.setCenter(c, ''); this.tune(f); this.h.json({t:'tuned', f}); }
+  jump(c, f){ this.setCenter(c, ''); this.tune(f); this.h.json({t:'tuned', f}); }
   setCenter(c, id){ this.center = c; this.newCenter = c; this.h.json({t:'center', center:c, preset:id, by:'local'}); }
   async stop(){ this.running = false; if (this.w) this.w.terminate(); try { if (this.rtl) await this.rtl.close(); } catch (e) {} }
 }
@@ -1614,13 +1621,70 @@ function renderFreq(){
   const s = String(Math.round(S.freq)).padStart(8, '0'), n = s.length; let html = '', lead = true;
   for (let i = 0; i < n; i++){ const w = n - 1 - i; if (s[i] !== '0') lead = false; html += '<span class="dg' + (lead && w > 0 ? ' z' : '') + '" data-w="' + w + '">' + s[i] + '</span>'; if (w % 3 === 0 && w > 0) html += '<span class="dot">.</span>'; }
   $('fdisp').innerHTML = html;
-  const [pl, ph] = passband(S.mode, S.bw[S.mode]); $('pb-txt').textContent = (pl >= 0 ? '+' : '') + pl + ' a ' + (ph >= 0 ? '+' : '') + ph + ' Hz';
+  const [pl, ph] = passband(S.mode, S.bw[S.mode]), bw = S.bw[S.mode];
+  $('pb-txt').textContent = (bw >= 1000 ? (bw/1000).toLocaleString('pt-BR', {maximumFractionDigits:2}) + ' kHz' : bw + ' Hz') + ' (' + (pl >= 0 ? '+' : '') + pl + ' a ' + (ph >= 0 ? '+' : '') + ph + ' Hz)';
+  drawPbw();
 }
 function renderModes(){
   $('modes').innerHTML = Object.keys(MODES).map(m => '<span class="chip' + (m === S.mode ? ' on' : '') + '" data-m="' + m + '">' + MODES[m].name + '</span>').join('');
   $('bws').innerHTML = MODES[S.mode].bws.map(b => '<span class="chip' + (b === S.bw[S.mode] ? ' on' : '') + '" data-b="' + b + '">' + (b >= 1000 ? (b/1000).toLocaleString('pt-BR') + 'k' : b) + '</span>').join('');
   $('step').innerHTML = STEPS.map(s => '<option value="' + s + '"' + (s === S.step ? ' selected' : '') + '>' + (s >= 1000 ? s/1000 + ' kHz' : s + ' Hz') + '</option>').join('');
 }
+// ---- largura do filtro: chips, controle arrastável no painel FILTRO e bordas da faixa laranja na cascata
+const BW_RANGE = {am:[2000,12000,100], usb:[300,4000,50], lsb:[300,4000,50], cw:[50,1500,10], nfm:[4000,15000,250]};
+const PBW_SPAN = {am:[-8000,8000], nfm:[-8000,8000], usb:[-1000,4500], lsb:[-4500,1000], cw:[-1000,1000]};
+try { const sb = JSON.parse(localStorage.getItem('ifsc-sdr-bw') || 'null'); if (sb) for (const k in BW_RANGE) if (isFinite(sb[k])) S.bw[k] = clamp(+sb[k], BW_RANGE[k][0], BW_RANGE[k][1]); } catch (e) {}
+// largura a partir de uma frequência relativa à sintonia (a borda de fora vai para onde está o mouse)
+// borda de fora da faixa de passagem perto de df (Hz relativos à sintonia), com tolerância tol em Hz
+function outerEdgeNear(df, tol){
+  if (!BW_RANGE[S.mode]) return false; const [pl, ph] = passband(S.mode, S.bw[S.mode]);
+  const edges = S.mode === 'usb' ? [ph] : S.mode === 'lsb' ? [pl] : [pl, ph];
+  return edges.some(e => Math.abs(df - e) <= tol);
+}
+function bwFromEdge(df){ const m = S.mode; return m === 'usb' ? df - 300 : m === 'lsb' ? -df - 300 : 2*Math.abs(df); }
+function setBw(bw){
+  const r = BW_RANGE[S.mode]; if (!r) return;
+  bw = clamp(Math.round(bw/r[2])*r[2], r[0], r[1]); if (bw === S.bw[S.mode]) return;
+  S.bw[S.mode] = bw; demod.set(S.mode, bw);
+  document.querySelectorAll('#bws .chip').forEach(c => c.classList.toggle('on', +c.dataset.b === bw));
+  renderFreq(); scope.drawOverlay(); scope.drawSpectrum(); if (chv.last && !chv.real) chv.drawSpec(chv.last);
+  clearTimeout(setBw.t); setBw.t = setTimeout(() => { try { localStorage.setItem('ifsc-sdr-bw', JSON.stringify(S.bw)); } catch (e) {} }, 400);
+}
+function drawPbw(){
+  const c = $('pbw'), d = window.devicePixelRatio || 1, W = Math.round(c.clientWidth*d), H = Math.round(c.clientHeight*d); if (!W) return;
+  if (c.width !== W || c.height !== H){ c.width = W; c.height = H; }
+  const ctx = c.getContext('2d'); ctx.fillStyle = '#030506'; ctx.fillRect(0, 0, W, H);
+  ctx.font = (9.5*d) + 'px ' + getComputedStyle(document.body).fontFamily; ctx.textBaseline = 'bottom';
+  if (S.mode === 'wfm'){ ctx.fillStyle = '#7d9aa0'; ctx.textAlign = 'center'; ctx.fillText('WFM: filtro fixo de 200 kHz, demodulado na estação', W/2, H/2 + 5*d); ctx.textAlign = 'left'; c.style.cursor = 'default'; return; }
+  c.style.cursor = 'ew-resize';
+  const [a, b] = PBW_SPAN[S.mode], xOf = f => (f - a)/(b - a)*W, [pl, ph] = passband(S.mode, S.bw[S.mode]);
+  const st = (b - a) > 8000 ? 2000 : (b - a) > 3000 ? 1000 : 250;
+  for (let f = Math.ceil(a/st)*st; f <= b; f += st){ const x = Math.round(xOf(f)) + 0.5; ctx.strokeStyle = '#1d2a30'; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H - 12*d); ctx.stroke(); ctx.fillStyle = '#4f6369'; ctx.textAlign = 'center'; ctx.fillText(f === 0 ? '0' : (f/1000).toLocaleString('pt-BR') + 'k', clamp(x, 11*d, W - 11*d), H - 1*d); }
+  const xa = xOf(pl), xb = xOf(ph), y0 = 6*d, y1 = H - 14*d;
+  ctx.fillStyle = '#ffb34740'; ctx.fillRect(xa, y0, xb - xa, y1 - y0);
+  ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 2*d; ctx.beginPath(); ctx.moveTo(xa, y0); ctx.lineTo(xa, y1); ctx.moveTo(xb, y0); ctx.lineTo(xb, y1); ctx.stroke();
+  ctx.fillStyle = '#ffb347'; for (const x of [xa, xb]) ctx.fillRect(x - 3*d, (y0 + y1)/2 - 7*d, 6*d, 14*d);
+  const x0 = xOf(0); ctx.strokeStyle = '#43d17a'; ctx.lineWidth = d; ctx.setLineDash([3*d, 3*d]); ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0, y1); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#e6ede9'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const bw = S.bw[S.mode];
+  ctx.fillText(bw >= 1000 ? (bw/1000).toLocaleString('pt-BR', {maximumFractionDigits:2}) + ' kHz' : bw + ' Hz', clamp((xa + xb)/2, 30*d, W - 30*d), (y0 + y1)/2); ctx.textAlign = 'left';
+}
+// em 1× a faixa SSB tem uns 2 pixels na cascata grande: ao pegar o controle, aproxima a cascata para a largura aparecer
+function zoomForFilter(){
+  const r = BW_RANGE[S.mode]; if (!r || !scope.W) return;
+  const span = S.mode === 'usb' || S.mode === 'lsb' ? r[1] + 300 : r[1], hzpx = scope.d/scope.W*(S.fs/S.zoom);
+  if (S.bw[S.mode]/hzpx >= 24) return;
+  let z = S.zoom; while (z < 64 && span*6 < S.fs/z) z *= 2;
+  if (z > S.zoom){ setZoom(z); if (!zoomForFilter.told){ zoomForFilter.told = true; toast('cascata aproximada para mostrar a largura do filtro; o botão 1× volta ao normal'); } }
+}
+(function(){
+  const c = $('pbw'); let dn = false;
+  const at = ev => { const r = c.getBoundingClientRect(), [a, b] = PBW_SPAN[S.mode] || [0, 1]; return a + (ev.clientX - r.left)/r.width*(b - a); };
+  c.addEventListener('pointerdown', ev => { if (S.mode === 'wfm') return; dn = true; c.setPointerCapture(ev.pointerId); zoomForFilter(); setBw(bwFromEdge(at(ev))); });
+  c.addEventListener('pointermove', ev => { if (dn) setBw(bwFromEdge(at(ev))); });
+  c.addEventListener('pointerup', () => { dn = false; }); c.addEventListener('pointercancel', () => { dn = false; });
+  c.addEventListener('wheel', ev => { if (S.mode === 'wfm') return; ev.preventDefault(); zoomForFilter(); const r = BW_RANGE[S.mode]; setBw(S.bw[S.mode] + (ev.deltaY < 0 ? 1 : -1)*r[2]*(ev.shiftKey ? 1 : 2)); }, {passive:false});
+  new ResizeObserver(drawPbw).observe(c);
+})();
 function setMode(m, keepStep){
   if (!MODES[m]) return; const was = S.mode; S.mode = m; if (!keepStep) S.step = MODES[m].step;
   if (m !== 'wfm') demod.set(m, S.bw[m]);
@@ -1657,7 +1721,7 @@ function gotoFreq(f, mode){
   if (f >= lo && f <= hi){ tuneTo(f); return; }
   if (!S.src){ return; }
   const half = S.fs/2 - margin(), p = S.presets.filter(x => Math.abs(f - x.center) <= half).sort((x, y) => Math.abs(f - x.center) - Math.abs(f - y.center))[0];
-  if (p) S.src.preset(p.id, f); else S.src.center(Math.round(f/1e3)*1e3 + 100e3, f);
+  if (p) S.src.preset(p.id, f); else S.src.jump(Math.round(f/1e3)*1e3 + 100e3, f);
 }
 let hashT = null;
 function updateHash(){
@@ -1803,8 +1867,8 @@ async function useSource(kind){
   for (const e of el){
     e.addEventListener('pointerdown', ev => {
       const r = e.getBoundingClientRect(), f = scope.fOf(ev.clientX - r.left), [pl, ph] = passband(S.mode, S.bw[S.mode]);
-      const tol = 6*scope.d/scope.W*(S.fs/S.zoom);
-      down = {x:ev.clientX, vc:S.vc, moved:false, el:e, pb: f >= S.freq + pl - tol && f <= S.freq + ph + tol, f0:S.freq};
+      const tol = 6*scope.d/scope.W*(S.fs/S.zoom), edge = (ph - pl) >= 3*tol && outerEdgeNear(f - S.freq, tol);
+      down = {x:ev.clientX, vc:S.vc, moved:false, el:e, edge, pb: !edge && f >= S.freq + pl - tol && f <= S.freq + ph + tol, f0:S.freq};
       e.setPointerCapture(ev.pointerId);
     });
     e.addEventListener('pointermove', ev => {
@@ -1812,11 +1876,12 @@ async function useSource(kind){
       if (down){
         const dx = ev.clientX - down.x; if (Math.abs(dx) > 3) down.moved = true;
         const hzpx = scope.d/scope.W*(S.fs/S.zoom);
-        if (down.moved && down.pb){ tuneTo(down.f0 + dx*hzpx*(ev.shiftKey ? 0.1 : 1)); }
+        if (down.moved && down.edge){ setBw(bwFromEdge(scope.fOf(x) - S.freq)); }
+        else if (down.moved && down.pb){ tuneTo(down.f0 + dx*hzpx*(ev.shiftKey ? 0.1 : 1)); }
         else if (down.moved && S.zoom > 1){ S.vc = down.vc - dx*hzpx*1; scope.remap(); requestRedraw(); }
       }
       scope.hover = scope.fOf(x); scope.drawOverlay();
-      if (!down){ const [pl, ph] = passband(S.mode, S.bw[S.mode]), tol = 6*scope.d/scope.W*(S.fs/S.zoom); e.style.cursor = scope.hover >= S.freq + pl - tol && scope.hover <= S.freq + ph + tol ? 'ew-resize' : 'crosshair'; }
+      if (!down){ const [pl, ph] = passband(S.mode, S.bw[S.mode]), tol = 6*scope.d/scope.W*(S.fs/S.zoom); e.style.cursor = (ph - pl) >= 3*tol && outerEdgeNear(scope.hover - S.freq, tol) ? 'col-resize' : scope.hover >= S.freq + pl - tol && scope.hover <= S.freq + ph + tol ? 'ew-resize' : 'crosshair'; }
     });
     e.addEventListener('pointerup', ev => { if (down && !down.moved){ const r = e.getBoundingClientRect(); tuneClick(scope.fOf(ev.clientX - r.left)); } down = null; });
     e.addEventListener('pointerleave', () => { scope.hover = null; scope.drawOverlay(); });
@@ -1835,13 +1900,16 @@ function setZoom(z){ S.zoom = clamp(z, 1, 64); S.vc = S.freq; scope.remap(); sco
 $('z-in').onclick = () => setZoom(S.zoom*2); $('z-out').onclick = () => setZoom(S.zoom/2); $('z-1').onclick = () => setZoom(1);
 for (const el of [$('chspec'), $('chwf')]){
   let dn = null;
-  el.addEventListener('pointerdown', ev => { if (chv.real) return; dn = {x:ev.clientX, last:ev.clientX, moved:false}; el.setPointerCapture(ev.pointerId); });
+  const rel = ev => { const r = el.getBoundingClientRect(); return {df:((ev.clientX - r.left)/r.width - 0.5)*S.chRate + (chv.center || S.freq) - S.freq, tol:6*S.chRate/r.width}; };
+  el.addEventListener('pointerdown', ev => { if (chv.real) return; const q = rel(ev); dn = {x:ev.clientX, last:ev.clientX, moved:false, edge:outerEdgeNear(q.df, q.tol)}; el.setPointerCapture(ev.pointerId); });
   el.addEventListener('pointermove', ev => {
-    if (!dn) return; if (Math.abs(ev.clientX - dn.x) > 3) dn.moved = true;
+    if (!dn){ if (!chv.real){ const q = rel(ev); el.style.cursor = outerEdgeNear(q.df, q.tol) ? 'col-resize' : 'crosshair'; } return; }
+    if (Math.abs(ev.clientX - dn.x) > 3) dn.moved = true;
+    if (dn.edge){ if (dn.moved) setBw(bwFromEdge(rel(ev).df)); return; }
     const dx = ev.clientX - dn.last; if (dn.moved && dx){ const r = el.getBoundingClientRect(); fineTune(dx*S.chRate/r.width*(ev.shiftKey ? 0.1 : 1)); dn.last = ev.clientX; }
   });
   el.addEventListener('pointerup', ev => {
-    if (dn && !dn.moved){ const r = el.getBoundingClientRect(), df = ((ev.clientX - r.left)/r.width - 0.5)*S.chRate, [pl, ph] = passband(S.mode, S.bw[S.mode]); fineTune(S.srvFreq + df - (S.mode === 'cw' ? 0 : (pl + ph)/2) - S.freq); }
+    if (dn && !dn.moved && !dn.edge){ const r = el.getBoundingClientRect(), df = ((ev.clientX - r.left)/r.width - 0.5)*S.chRate, [pl, ph] = passband(S.mode, S.bw[S.mode]); fineTune(S.srvFreq + df - (S.mode === 'cw' ? 0 : (pl + ph)/2) - S.freq); }
     dn = null;
   });
   el.addEventListener('pointercancel', () => { dn = null; });
@@ -1857,24 +1925,35 @@ $('fin').addEventListener('keydown', ev => { if (ev.key !== 'Enter') return; con
 
 // ---- controles
 $('modes').onclick = ev => { const c = ev.target.closest('.chip'); if (c) setMode(c.dataset.m); };
-$('bws').onclick = ev => { const c = ev.target.closest('.chip'); if (!c) return; S.bw[S.mode] = +c.dataset.b; setMode(S.mode, true); };
+$('bws').onclick = ev => { const c = ev.target.closest('.chip'); if (c) setBw(+c.dataset.b); };
 $('step').onchange = ev => { S.step = +ev.target.value; };
 $('pitch').onchange = ev => { S.pitch = clamp(+ev.target.value || 700, 200, 1500); };
 $('vol').oninput = ev => { S.vol = ev.target.value/100; $('vol-v').textContent = ev.target.value + '%'; };
 $('sql').oninput = ev => { S.sql = +ev.target.value; $('sql-v').textContent = S.sql <= -160 ? 'off' : S.sql + ' dB'; };
 $('agc').onchange = ev => { S.agc = ev.target.checked; $('mg-wrap').classList.toggle('hide', S.agc); };
 $('mgain').oninput = ev => { S.mgain = +ev.target.value; $('mgain-v').textContent = S.mgain + ' dB'; };
-$('btn-mute').onclick = () => { S.mute = !S.mute; $('btn-mute').classList.toggle('on', S.mute); $('btn-mute').style.color = S.mute ? 'var(--rd)' : ''; };
+// OUVIR liga o áudio; clicar de novo silencia (e o botão "mudo" e a barra de espaço ficam sincronizados com ele)
+function setMute(m){
+  S.mute = m; $('btn-mute').classList.toggle('on', m); $('btn-mute').style.color = m ? 'var(--rd)' : '';
+  const b = $('btn-listen'), live = AUDIO.running && !m;
+  b.classList.toggle('on', live); b.textContent = live ? (b.matches(':hover') ? '■ SILENCIAR' : '♪ OUVINDO') : '▶ OUVIR';
+  b.title = live ? 'Clique para silenciar' : 'Clique para ouvir';
+  if (AUDIO.running) setLed('audio', m ? '' : 'ok');
+}
+$('btn-mute').onclick = () => setMute(!S.mute);
+$('btn-listen').addEventListener('mouseenter', () => { if ($('btn-listen').classList.contains('on')) $('btn-listen').textContent = '■ SILENCIAR'; });
+$('btn-listen').addEventListener('mouseleave', () => { if ($('btn-listen').classList.contains('on')) $('btn-listen').textContent = '♪ OUVINDO'; });
 $('pal').onchange = ev => { S.pal = ev.target.value; scope.setLUT(); scope.redrawAll(); };
 $('wf-auto').onchange = ev => { S.auto = ev.target.checked; };
 $('wf-min').oninput = ev => { S.auto = false; $('wf-auto').checked = false; S.wfMin = Math.min(+ev.target.value, S.wfMax - 10); syncWfSliders(); scope.setLUT(); scope.redrawAll(); scope.drawSpectrum(); };
 $('wf-max').oninput = ev => { S.auto = false; $('wf-auto').checked = false; S.wfMax = Math.max(+ev.target.value, S.wfMin + 10); syncWfSliders(); scope.setLUT(); scope.redrawAll(); scope.drawSpectrum(); };
 $('btn-rec').onclick = () => REC.on ? REC.stop() : REC.start();
 async function listen(){
-  try { await AUDIO.start(); $('listen-ov').classList.add('hide'); $('btn-listen').textContent = '♪ OUVINDO'; $('btn-listen').classList.add('on'); }
+  try { await AUDIO.start(); $('listen-ov').classList.add('hide'); setMute(false); }
   catch (e) { toast('áudio: ' + e.message, 'e'); }
 }
-$('btn-listen').onclick = listen; $('listen-ov').querySelector('span').onclick = listen;
+$('btn-listen').onclick = () => { if (AUDIO.running && !S.mute) setMute(true); else listen(); };
+$('listen-ov').querySelector('span').onclick = listen;
 $('srcsel').onclick = ev => { const c = ev.target.closest('.chip'); if (c) useSource(c.dataset.src); };
 $('presets').onclick = ev => { const g = ev.target.closest('.pgl'); if (g){ openBand(g.dataset.g); return; } const c = ev.target.closest('.chip'); if (!c || !S.src) return; const p = S.presets.find(x => x.id === c.dataset.p); S.wantMode = p && p.mode ? {m:p.mode, t:performance.now()} : null; S.src.preset(c.dataset.p); };
 $('bookmarks').onclick = ev => { const d = ev.target.closest('[data-i]'); if (!d) return; const b = S.bookmarks[+d.dataset.i]; gotoFreq(b.freq, b.mode); };
@@ -2051,7 +2130,7 @@ function openAt(a, b, svc, mode){
   const [wl, wh] = windowRange(), end = Math.min(b, lo + S.fs - 2*margin());
   if (f >= wl && f <= wh && end <= wh + 1){ tuneTo(f); return; }
   const c = Math.round(clamp(lo - margin() - 10e3 + S.fs/2, S.fs/2, top - S.fs/2));
-  S.src.center(c, f);
+  S.src.jump(c, f);
 }
 function openBand(g){ const r = BP_ROWS.find(x => x.g === g); if (r) openAt(r.start, r.start + S.fs, 'band', r.mode); }
 function renderBandplan(){
