@@ -1,5 +1,7 @@
 # IFSC SDR
 
+obs pra mim? A linha do DEFAULT_SERVER precisa continuar com wss://projetosdr.taildd9081.ts.net/ws.
+
 Receptor de rádio pela web, das ondas médias e curtas (HF) ao VHF e UHF. Um RTL-SDR Blog V4 (que já tem a HF embutida) fica ligado num computador do IFSC Câmpus São José e qualquer pessoa abre a página, vê a cascata da banda e sintoniza a frequência que quiser, em AM, USB, LSB, CW, NFM ou WFM (FM comercial). Várias pessoas escutam frequências diferentes ao mesmo tempo, e a página traz um decodificador de CW (Morse), RTTY e PSK31 e a lista das emissoras da janela.
 
 Página: `https://rmayormartins.github.io/ifsc-sdr/` (depois de publicar, veja abaixo).
