@@ -147,6 +147,11 @@ body.dragging,body.dragging *{user-select:none!important}
 .bpwin{position:absolute;top:0;bottom:0;background:#ffb3471a;border-left:1px solid #ffb347aa;border-right:1px solid #ffb347aa;pointer-events:none;z-index:2}
 .tv3{background-image:repeating-linear-gradient(135deg,#0003 0 5px,transparent 5px 10px)}
 .bplegend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:4px;font-size:12px;color:var(--tx)}
+.bpp{font-weight:400;font-size:12px;margin-left:3px;letter-spacing:0;opacity:.55;font-family:"Segoe UI Symbol","DejaVu Sans","Noto Sans Symbols",sans-serif}
+.bpp.now{opacity:1;text-shadow:0 0 6px currentColor}
+.bpnow{color:var(--amb);font-size:12px}
+.bpprop{margin-top:10px;font-size:12px;color:var(--tx)}.bpprop b{font-family:"Segoe UI Symbol","DejaVu Sans","Noto Sans Symbols",sans-serif;font-weight:400;color:var(--amb);margin-right:4px}
+.bpprop .dim{display:block;margin-top:4px;font-size:11.5px}
 .bplegend i{display:inline-block;width:18px;height:18px;border:1px solid #000;vertical-align:-4px;margin-right:6px;border-radius:2px}
 .emi-head{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:16px;padding-top:12px;border-top:1px dashed var(--ln2)}
 .emi{margin-top:8px;height:300px;overflow:auto;border:1px solid var(--ln);border-radius:3px}
@@ -266,6 +271,8 @@ body.dragging,body.dragging *{user-select:none!important}
   <div class="bpwrap"><b class="amb">QUADRO DE FAIXAS (BRASIL)</b> <span class="dim" style="font-size:11.5px">clique numa faixa para abrir a janela no começo dela; a moldura laranja é a janela atual</span>
     <div id="bandplan"></div>
     <div class="bplegend" id="bp-legend"></div>
+    <div class="bpprop"><div class="bplegend"><span><b>☼</b>melhor de dia</span><span><b>☾</b>melhor à noite</span><span><b>☼☾</b>de dia e de noite (de dia mais perto, à noite mais longe)</span><span class="bpnow" id="bp-now2"></span></div>
+      <span class="dim">Nas ondas curtas, o sinal vai longe porque a ionosfera o reflete. De dia, o Sol ioniza a camada D, que absorve as frequências baixas (OM, 160, 120, 90, 80, 60 e 49 m), enquanto a camada F2 fica forte o bastante para refletir as altas (de 22 m para cima). À noite a camada D some e as baixas viajam longe, mas a F2 enfraquece e as altas passam direto para o espaço. As faixas do meio (40 e 41 m, 31 m, 30 m e 25 m) funcionam nos dois períodos. Os ícones acesos são os que combinam com a hora atual na estação. É uma regra geral: as faixas altas (15, 12 e 10 m e o PX) dependem bastante do ciclo solar, e no nascer e no pôr do sol (a linha cinza) quase tudo pode abrir.</span></div>
     <div class="dim" style="font-size:11px;margin-top:8px">Simplificado a partir do Plano de Atribuição, Destinação e Distribuição de Faixas de Frequências da Anatel (PDFF, Resolução nº 772/2025 e atualizações), da regulamentação do radioamador e do plano da UIT para a Região 2. As caixas escuras sem nome são outros usos (fixo, móvel e demais); para o detalhe oficial, consulte o PDFF.</div>
   </div>
   <div class="bm" id="bookmarks" style="margin-top:14px"></div>
@@ -327,6 +334,7 @@ body.dragging,body.dragging *{user-select:none!important}
 <p><b class="amb">CW</b>: sintonize em CW (o tom já vem do "tom CW") ou em USB e clique na linha do sinal no espectro do decodificador; a velocidade em palavras por minuto é estimada sozinha. <b class="amb">RTTY</b>: 45,45 baud e 170 Hz de shift é o padrão do radioamador; clique no meio das duas linhas (marca e espaço). Por convenção a marca é a frequência de RF mais alta, e o decodificador já considera se você está em USB ou LSB; se sair lixo, marque "inverter". <b class="amb">PSK31</b>: em USB, clique na linha do sinal; o acompanhamento corrige pequenas derivas. Em sinais fracos ou com desvanecimento aparecem caracteres errados, como em qualquer decodificador.</p>
 <h3>QUADRO DE FAIXAS</h3>
 <p>Em BANDAS, os botões <b class="amb">MF</b>, <b class="amb">HF</b>, <b class="amb">VHF</b> e <b class="amb">UHF</b> abrem uma janela de 2 MHz no começo de cada faixa, respeitando o alcance do RTL-SDR V4: 500 kHz, 3 MHz, 30 MHz e 300 MHz. Embaixo deles fica o quadro de faixas do Brasil, no estilo dos quadros de atribuição: cada caixa é uma faixa, com os limites escritos em cima e a cor do serviço (a legenda fica embaixo). Clicar numa caixa abre a janela no começo daquela faixa, já no modo usual dela (AM nas ondas curtas e na aviação, LSB ou USB no radioamador, WFM no FM, NFM no resto); se a faixa já cabe na janela atual, só a sintonia muda. A moldura laranja mostra a janela que está no ar. A linha de baixo de cada faixa traz os serviços pequenos (marítimo e aeronáutico em HF, frequência padrão, 630 m, 121,5 MHz, ISM). O que fica fora do V4 (abaixo de 500 kHz e acima de 1,766 GHz) aparece apagado e não abre. As caixas escuras sem nome são outros usos (fixo, móvel e demais). O quadro é uma simplificação do PDFF da Anatel (Resolução nº 772/2025 e atualizações) e do plano da UIT para a Região 2; para qualquer uso oficial, vale o PDFF.</p>
+<p>Nas faixas de radiodifusão, radioamador e PX até 30 MHz, ☼ marca as que funcionam melhor de dia, ☾ as melhores à noite e ☼☾ as que funcionam nos dois períodos. De dia a camada D da ionosfera absorve as frequências baixas e a camada F2 reflete as altas; à noite a D some e a F2 enfraquece, então as baixas vão longe e as altas atravessam. Os ícones acesos combinam com a hora atual na estação, calculada pela posição do Sol em São José; no nascer e no pôr do sol (a linha cinza) todos acendem. É uma regra geral, e as faixas altas dependem do ciclo solar.</p>
 <p>As seções DECODIFICADOR, BANDAS, ESTACAO e MANUAL abrem e fecham com um clique no título, e a página lembra quais você deixou abertas.</p>
 <h3>EMISSORAS</h3>
 <p>A lista em BANDAS junta três fontes: a grade de ondas curtas do <a href="http://www.eibispace.de/" target="_blank" rel="noopener">EiBi</a> (gratuita, atualizada a cada temporada, baixada pela estação; nos modos DEMO e MEU RTL-SDR dá para carregar o CSV à mão), a lista local da estação (FM da região, para conferir no Mosaico da Anatel) e os marcadores fixos. "No ar agora" compara o horário UTC e os dias da semana da grade; propagação e mudanças de última hora não entram na conta.</p>
@@ -360,8 +368,8 @@ var WebRTL=(()=>{var d=Object.defineProperty;var T=Object.getOwnPropertyDescript
 // Endereço da estação: preencha DEFAULT_SERVER (wss://.../ws) quando a
 // estação tiver um endereço público fixo. Vazio = abre a DEMO.
 // =====================================================================
-const DEFAULT_SERVER = 'wss://projetosdr.taildd9081.ts.net/ws';
-const APP_VERSION = '1.3.0';
+const DEFAULT_SERVER = '';
+const APP_VERSION = '1.4.0';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -2133,6 +2141,29 @@ function openAt(a, b, svc, mode){
   S.src.jump(c, f);
 }
 function openBand(g){ const r = BP_ROWS.find(x => x.g === g); if (r) openAt(r.start, r.start + S.fs, 'band', r.mode); }
+// propagação ionosférica (regra geral) para radiodifusão, radioamador e PX até 30 MHz: 'n' noite, 'b' dia e noite, 'd' dia
+function propOf(a, b, svc){
+  if (!(svc === 'bc' || svc === 'ham' || svc === 'cb') || b > 30e6) return '';
+  const m = (a + b)/2; return m < 7e6 ? 'n' : m < 13e6 ? 'b' : 'd';
+}
+const PROP_ICON = {d:'☼', n:'☾', b:'☼☾'};
+const PROP_TXT = {d:'melhor de dia (a camada F2 reflete as frequências altas)', n:'melhor à noite (de dia a camada D absorve)', b:'de dia e de noite (de dia mais perto, à noite mais longe)'};
+// período agora na estação (IFSC São José): elevação do Sol pela aproximação usual do almanaque
+const QTH = {lat:-27.608, lon:-48.633};
+function sunElev(t, lat, lon){
+  const rad = Math.PI/180, d = t/86400000 - 10957.5, g = (357.529 + 0.98560028*d)*rad, q = 280.459 + 0.98564736*d;
+  const L = (q + 1.915*Math.sin(g) + 0.020*Math.sin(2*g))*rad, e = (23.439 - 0.00000036*d)*rad;
+  const ra = Math.atan2(Math.cos(e)*Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e)*Math.sin(L));
+  const gmst = ((18.697374558 + 24.06570982441908*d) % 24 + 24) % 24, H = (gmst*15 + lon)*rad - ra;
+  return Math.asin(Math.sin(lat*rad)*Math.sin(dec) + Math.cos(lat*rad)*Math.cos(dec)*Math.cos(H))/rad;
+}
+function propNow(){
+  const el = sunElev(Date.now(), QTH.lat, QTH.lon), per = el > 6 ? 'd' : el < -6 ? 'n' : 'g';
+  document.querySelectorAll('.bpp').forEach(x => x.classList.toggle('now', per === 'g' || x.dataset.p === 'b' || x.dataset.p === per));
+  const t = per === 'd' ? 'agora é dia na estação ☼' : per === 'n' ? 'agora é noite na estação ☾' : 'agora é nascer ou pôr do sol na estação (linha cinza): ☼ e ☾ podem abrir';
+  ['bp-now', 'bp-now2'].forEach(id => { const x = $(id); if (x) x.textContent = t; });
+}
+setInterval(propNow, 60000);
 function renderBandplan(){
   let html = '';
   BP_ROWS.forEach((r, ri) => {
@@ -2145,18 +2176,19 @@ function renderBandplan(){
     if (r.g === 'HF' && prev < 30e6) cols.push({gap:true, a:prev, b:30e6, w:.35});
     const units = cols.reduce((t, c) => t + c.w, 0);
     html += '<div class="bprow"><div class="bphead"><button class="bpgo" data-g="' + r.g + '" title="Abrir a janela no começo da faixa">' + r.title + '</button><span>' + r.span +
-      '</span><span class="dim">faixas em ' + r.unit + (r.g === 'MF' ? '; o V4 começa em 500 kHz' : r.g === 'UHF' ? '; o V4 vai até 1,766 GHz (o resto aparece apagado); role para o lado' : '') + '</span></div><div class="bpscroll"><div class="bptrack" data-r="' + ri + '" style="min-width:' + Math.round(units*44) + 'px">' +
+      '</span>' + (r.g === 'HF' ? '<span class="bpnow" id="bp-now"></span>' : '') + '<span class="dim">faixas em ' + r.unit + (r.g === 'MF' ? '; o V4 começa em 500 kHz' : r.g === 'UHF' ? '; o V4 vai até 1,766 GHz (o resto aparece apagado); role para o lado' : '') + '</span></div><div class="bpscroll"><div class="bptrack" data-r="' + ri + '" style="min-width:' + Math.round(units*44) + 'px">' +
       cols.map(c => {
         if (c.gap) return '<div class="bpcol bpgap" data-a="' + c.a + '" data-b="' + c.b + '" style="flex-grow:' + c.w + ';min-width:14px"><div class="bplab"></div><div class="bpbox" title="' + fmtRange(c.a, c.b, r.unit) + ': outros usos (fixo, móvel e demais)"></div></div>';
-        const sv = SVC[c.svc], out = c.b <= V4_MIN || c.a >= V4_MAX;
-        return '<div class="bpcol" data-a="' + c.a + '" data-b="' + c.b + '" style="flex-grow:' + c.w + ';min-width:' + Math.max(26, Math.round(c.lbl.length*7.4 + 12)) + 'px"><div class="bplab">' + fmtRange(c.a, c.b, r.unit, true) + '</div>' +
-          '<div class="bpbox' + (out ? ' out' : '') + (sv.x ? ' ' + sv.x : '') + '" data-a="' + c.a + '" data-b="' + c.b + '" data-s="' + c.svc + '" style="background-color:' + sv.c + ';color:' + sv.t + '" title="' + esc(fmtRange(c.a, c.b, r.unit) + ': ' + c.d + (out ? ' (fora do alcance do V4)' : '')) + '">' + esc(c.lbl) + '</div></div>';
+        const sv = SVC[c.svc], out = c.b <= V4_MIN || c.a >= V4_MAX, pr = propOf(c.a, c.b, c.svc);
+        return '<div class="bpcol" data-a="' + c.a + '" data-b="' + c.b + '" style="flex-grow:' + c.w + ';min-width:' + Math.max(26, Math.round(c.lbl.length*7.4 + 12 + (pr ? PROP_ICON[pr].length*12 + 3 : 0))) + 'px"><div class="bplab">' + fmtRange(c.a, c.b, r.unit, true) + '</div>' +
+          '<div class="bpbox' + (out ? ' out' : '') + (sv.x ? ' ' + sv.x : '') + '" data-a="' + c.a + '" data-b="' + c.b + '" data-s="' + c.svc + '" style="background-color:' + sv.c + ';color:' + sv.t + '" title="' + esc(fmtRange(c.a, c.b, r.unit) + ': ' + c.d + (pr ? '; ' + PROP_TXT[pr] : '') + (out ? ' (fora do alcance do V4)' : '')) + '">' + esc(c.lbl) + (pr ? '<span class="bpp" data-p="' + pr + '">' + PROP_ICON[pr] + '</span>' : '') + '</div></div>';
       }).join('') + '<div class="bpsub"></div></div></div></div>';
   });
   $('bandplan').innerHTML = html;
   const used = new Set(); for (const r of BP_ROWS) for (const e of r.main.concat(r.sub)) used.add(e[2]);
   $('bp-legend').innerHTML = Object.keys(SVC).filter(k => used.has(k)).map(k => '<span><i class="' + (SVC[k].x || '') + '" style="background-color:' + SVC[k].c + '"></i>' + SVC[k].n + '</span>').join('') +
     '<span><i style="background:#26343a"></i>Outros usos (sem nome no quadro)</span>';
+  propNow();
   $('bandplan').onclick = ev => {
     const go = ev.target.closest('.bpgo'); if (go){ openBand(go.dataset.g); return; }
     const bx = ev.target.closest('.bpbox[data-s], .bpsb'); if (!bx || bx.classList.contains('out')) return;
