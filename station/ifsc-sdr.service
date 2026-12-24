@@ -1,0 +1,21 @@
+# Servico systemd da estacao IFSC SDR (Linux).
+# 1) ajuste User e os caminhos abaixo
+# 2) sudo cp ifsc-sdr.service /etc/systemd/system/
+# 3) sudo systemctl daemon-reload && sudo systemctl enable --now ifsc-sdr
+# 4) acompanhe com: journalctl -u ifsc-sdr -f
+[Unit]
+Description=IFSC SDR - estacao receptora web (RTL-SDR + rtl_tcp)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=sdr
+WorkingDirectory=/opt/ifsc-sdr/station
+ExecStart=/usr/bin/python3 /opt/ifsc-sdr/station/server.py -c /opt/ifsc-sdr/station/config.json
+Restart=always
+RestartSec=5
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target

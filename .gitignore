@@ -3,3 +3,5 @@ station/config.json
 __pycache__/
 *.pyc
 *.wav
+station/cache/
+backups/

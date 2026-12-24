@@ -1,0 +1,4 @@
+numpy>=1.22
+aiohttp>=3.8
+# opcional, deixa o canalizador mais rápido (FFT em complex64):
+scipy>=1.8

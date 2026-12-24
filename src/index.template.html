@@ -1,0 +1,2276 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IFSC SDR</title>
+<meta name="description" content="IFSC SDR: receptor de rádio pela web, da HF ao VHF e UHF, com decodificador de CW, RTTY e PSK31. Um RTL-SDR com upconverter no IFSC Câmpus São José, aberto para qualquer pessoa sintonizar a frequência que quiser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070a0c'/%3E%3Cpath d='M2 19c3-12 6-12 9 0s6 12 9 0 6-12 10 0' fill='none' stroke='%2343d17a' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#070a0c;--bg2:#0c1114;--pn:#0f161a;--ln:#1d2a30;--ln2:#2b3d45;--tx:#cfdbd9;--dim:#73878c;--amb:#43d17a;--or:#ffb347;--cy:#58d3e8;--gr:#5fe08d;--rd:#ff6b6b;--vi:#b79cff;--mono:"JetBrains Mono","Cascadia Mono","SF Mono",ui-monospace,Menlo,Consolas,"DejaVu Sans Mono",monospace}
+*{box-sizing:border-box}
+html{background:var(--bg);color-scheme:dark}
+body{margin:0;font:13px/1.55 var(--mono);color:var(--tx);background:radial-gradient(1200px 500px at 70% -10%,#10261a22,transparent),var(--bg);-webkit-text-size-adjust:100%}
+a{color:var(--cy);text-decoration:none}a:hover{text-decoration:underline}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1500px;margin:0 auto;padding:0 18px 60px}
+.top{position:sticky;top:0;z-index:20;background:#070a0cee;backdrop-filter:blur(6px);border-bottom:1px solid var(--ln);display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:8px 18px;font-size:12px}
+.top .path{color:var(--amb);font-weight:700}
+.top nav a{margin-right:10px;color:var(--dim)}.top nav a:hover{color:var(--cy)}
+.top .sp{flex:1}
+.led{display:inline-flex;align-items:center;gap:6px;color:var(--dim);white-space:nowrap}
+.led i{width:8px;height:8px;border-radius:50%;background:#33444a;display:inline-block}
+.led.ok i{background:var(--gr);box-shadow:0 0 8px var(--gr)}.led.bad i{background:var(--rd);box-shadow:0 0 8px var(--rd)}.led.wait i{background:var(--or);animation:bl 1s infinite}
+.led.rec i{background:var(--rd);box-shadow:0 0 8px var(--rd);animation:bl 1s infinite}
+@keyframes bl{50%{opacity:.25}}
+pre.banner{margin:22px 0 4px;color:var(--amb);font-size:clamp(6px,1.55vw,15px);line-height:1.12;overflow:hidden;text-shadow:0 0 14px #43d17a66;white-space:pre}
+.sig{color:var(--dim);font-size:12px;margin:6px 0 2px}.sig svg{vertical-align:-2px}
+.man{display:grid;grid-template-columns:110px 1fr;gap:2px 14px;margin:16px 0 8px;max-width:1000px}
+.man b{color:var(--amb);font-weight:700}.man span{color:var(--tx)}.man code{color:var(--cy)}
+h2::before{content:"";width:4px;height:13px;background:var(--or);align-self:center;border-radius:1px}
+h2{font-size:13px;letter-spacing:.08em;color:var(--amb);margin:30px 0 10px;display:flex;align-items:baseline;gap:10px;border-bottom:1px dashed var(--ln2);padding-bottom:6px}
+h2 small{color:var(--dim);font-weight:400;letter-spacing:0}
+.pn{background:var(--pn);border:1px solid var(--ln);border-radius:4px;padding:12px;min-width:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input[type=text],input[type=password],input[type=number],select{background:var(--bg2);border:1px solid var(--ln2);border-radius:3px;padding:5px 8px;outline:none;min-width:0}
+input:focus,select:focus{border-color:var(--cy)}
+input[type=range]{accent-color:var(--amb);width:110px;vertical-align:middle}
+input[type=checkbox]{accent-color:var(--amb);vertical-align:-2px}
+label{color:var(--dim);font-size:12px}
+.btn{background:var(--bg2);border:1px solid var(--ln2);border-radius:3px;padding:6px 11px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--cy);color:var(--cy)}
+.btn.go{background:#0d2a17;border-color:var(--amb);color:var(--amb);font-weight:700}
+.btn.go:hover{background:var(--amb);color:#04140a}
+.btn.go.on{background:#2a1d08;border-color:var(--or);color:var(--or)}
+.btn.rec.on{background:#2a0d0d;border-color:var(--rd);color:var(--rd)}
+.btn.sm{padding:2px 8px;font-size:11px}
+.btn:disabled{opacity:.45;cursor:default}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--ln2);border-radius:3px;padding:3px 8px;cursor:pointer;background:var(--bg2);font-size:12px;user-select:none;white-space:nowrap}
+.chip:hover{border-color:var(--cy)}.chip.on{border-color:var(--or);color:var(--or);background:#2a1d08}
+.chip small{color:var(--dim);margin-left:6px}
+.chip.src.on{border-color:var(--amb);color:var(--amb);background:#0d2a17}
+.dim{color:var(--dim)}.ok{color:var(--gr)}.bad{color:var(--rd)}.amb{color:var(--amb)}.cy{color:var(--cy)}.orx{color:var(--or)}
+.tag{display:inline-block;border:1px solid var(--ln2);border-radius:2px;padding:0 5px;font-size:10px;color:var(--dim)}
+.tag.g{border-color:var(--amb);color:var(--amb)}.tag.o{border-color:var(--or);color:var(--or)}.tag.c{border-color:var(--cy);color:var(--cy)}.tag.r{border-color:var(--rd);color:var(--rd)}
+.sim-banner{border:1px solid var(--rd);color:var(--rd);padding:6px 10px;border-radius:4px;margin-bottom:10px;display:none}
+.off-banner{border:1px solid var(--or);color:var(--or);padding:8px 10px;border-radius:4px;margin-bottom:10px;display:none}
+.ask-banner{border:1px solid var(--amb);color:var(--tx);background:#ffb3470f;padding:8px 10px;border-radius:4px;margin-bottom:10px;display:none}.ask-banner b{color:var(--amb)}
+/* receptor */
+.rxtop{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.fbox{display:flex;align-items:baseline;gap:8px;background:#05080a;border:1px solid var(--ln2);border-radius:4px;padding:2px 12px 0}
+.fdisp{font-size:34px;font-weight:700;letter-spacing:.02em;color:var(--amb);text-shadow:0 0 16px #43d17a55;line-height:1.25;user-select:none;cursor:ns-resize;white-space:nowrap}
+.fdisp .dg{display:inline-block;padding:0 1px;border-radius:2px}.fdisp .dg:hover{background:#163322}.fdisp .z{color:#1f4a30;text-shadow:none}
+.fdisp .dot{color:var(--dim);text-shadow:none}
+.funit{color:var(--dim);font-size:12px}
+#fin{width:118px}
+.scope{position:relative;border:1px solid var(--ln);border-radius:4px;overflow:hidden;background:#030506;touch-action:none}
+.scope canvas{display:block;width:100%}
+#spec{height:150px;cursor:crosshair}
+.wfwrap{position:relative}
+#wf{height:360px}
+#wfov{position:absolute;left:0;top:0;height:360px;cursor:crosshair}
+#scale{height:46px;border-top:1px solid var(--ln)}
+.listen-ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.listen-ov span{pointer-events:auto;cursor:pointer;background:#05080acc;border:1px solid var(--amb);color:var(--amb);padding:10px 18px;border-radius:4px;font-weight:700;letter-spacing:.06em;box-shadow:0 0 24px #43d17a33}
+.listen-ov span:hover{background:var(--amb);color:#04140a}
+.rxctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-top:10px}
+.grp{background:#0b1114;border:1px solid var(--ln);border-radius:4px;padding:8px 10px}
+.grp .l{color:var(--dim);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px;display:flex;justify-content:space-between}
+.grp .r{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.grp .v{color:var(--tx);min-width:52px;display:inline-block;text-align:right}
+.rxbot{display:grid;grid-template-columns:minmax(0,var(--split,1fr)) 13px minmax(0,1.25fr);margin-top:10px}
+@media(max-width:980px){.rxbot{grid-template-columns:minmax(0,1fr)!important;gap:10px}.vrsz{display:none}.man{grid-template-columns:minmax(0,1fr)}#wf,#wfov{height:300px}}
+@media(max-width:560px){.wrap{padding:0 10px 50px}.top{padding:6px 10px;gap:4px 10px;font-size:11px}.top nav,#clock{display:none}.led{gap:4px}.fdisp{font-size:26px}#wf,#wfov{height:240px}#spec{height:110px}}
+.chv canvas{display:block;width:100%;border:1px solid var(--ln);border-radius:3px;background:#030506}
+#chspec{height:70px}#chwf{height:110px;margin-top:4px;cursor:crosshair}
+#pbw{display:block;width:100%;height:46px;margin:8px 0 2px;cursor:ew-resize;border:1px solid var(--ln);border-radius:3px;touch-action:none}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{background:var(--pn);border:1px solid var(--ln);border-left:3px solid var(--or);border-radius:4px;padding:8px 12px;position:relative;min-width:0}
+.tile.g{border-left-color:var(--amb)}.tile.c{border-left-color:var(--cy)}
+.tile .l{color:var(--dim);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase}
+.tile .v{font-size:18px;font-weight:700;color:var(--tx);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .u{color:var(--dim);font-size:11px;line-height:1.35}
+.meter{height:10px;background:#05080a;border:1px solid var(--ln2);border-radius:2px;position:relative;overflow:hidden;margin-top:4px}
+.meter i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#1f7a44,var(--amb) 60%,var(--or) 85%,var(--rd));width:0}
+.meter b{position:absolute;top:0;bottom:0;width:2px;background:var(--tx);opacity:.7;left:0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;font-size:12px}.kv>span:nth-child(odd){color:var(--dim)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:980px){.grid2{grid-template-columns:minmax(0,1fr)}}
+details{border:1px solid var(--ln);border-radius:4px;background:var(--pn);margin-top:10px}
+details>summary{cursor:pointer;padding:8px 12px;color:var(--amb);list-style:none}details>summary::before{content:"▸ "}details[open]>summary::before{content:"▾ "}
+details>div{padding:4px 12px 12px}
+.bm{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:4px 10px;margin-top:6px}
+.bm div{cursor:pointer;padding:3px 6px;border-radius:3px;border:1px solid transparent;display:flex;gap:8px}
+.bm div:hover{border-color:var(--ln2);background:#16242a}.bm .f{color:var(--cy);min-width:84px}.bm .m{color:var(--dim);margin-left:auto}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:8px;border-radius:1px;margin-right:5px;vertical-align:0}
+#toasts{position:fixed;right:14px;top:52px;z-index:60;display:flex;flex-direction:column;gap:6px;max-width:min(420px,90vw)}
+.toast{background:#0b1114f2;border:1px solid var(--ln2);border-left:3px solid var(--cy);padding:7px 10px;border-radius:3px;font-size:12px;box-shadow:0 6px 20px #0008}
+.toast.w{border-left-color:var(--or)}.toast.e{border-left-color:var(--rd)}.toast.g{border-left-color:var(--amb)}
+pre.diag{margin:0;font-size:11.5px;line-height:1.45;color:#a9bcc0;overflow:auto;background:#05080a;border:1px solid var(--ln);border-radius:4px;padding:10px}
+.manual p,.manual li{max-width:1000px}.manual h3{font-size:12.5px;color:var(--cy);margin:18px 0 6px;letter-spacing:.04em}
+.manual code{color:var(--cy)}.manual kbd{border:1px solid var(--ln2);border-bottom-width:2px;border-radius:3px;padding:0 5px;font:inherit;font-size:11px;color:var(--tx)}
+footer{margin-top:40px;border-top:1px solid var(--ln);padding-top:12px;color:var(--dim);font-size:11.5px;display:flex;gap:8px 24px;flex-wrap:wrap}
+.hide{display:none!important}
+.man .tog{cursor:pointer;user-select:none}.man .tog::after{content:" ▸";color:var(--dim)}.man .tog.open::after{content:" ▾"}
+.man .hint{color:var(--dim);cursor:pointer;font-style:italic}.man .hint:hover{color:var(--cy)}
+h2.tog{cursor:pointer;user-select:none}h2.tog .car{margin-left:auto;color:var(--dim);font-weight:400;letter-spacing:0;font-size:12px}h2.tog:hover .car{color:var(--cy)}
+.rsz{height:9px;cursor:row-resize;touch-action:none;position:relative;background:transparent}
+.rsz::before{content:"";position:absolute;left:0;right:0;top:4px;height:1px;background:var(--ln2)}
+.rsz::after{content:"";position:absolute;left:50%;top:2px;width:40px;margin-left:-20px;height:5px;border-radius:3px;background:#2b3d45}
+.rsz:hover::before,.rsz.on::before{background:var(--amb);top:3px;height:3px}.rsz:hover::after,.rsz.on::after{background:var(--amb);box-shadow:0 0 8px #43d17a88}
+.vrsz{cursor:col-resize;touch-action:none;position:relative;min-height:40px}
+.vrsz::before{content:"";position:absolute;top:0;bottom:0;left:6px;width:1px;background:var(--ln2)}
+.vrsz::after{content:"";position:absolute;top:50%;left:4px;height:40px;margin-top:-20px;width:5px;border-radius:3px;background:#2b3d45}
+.vrsz:hover::before,.vrsz.on::before{background:var(--amb);left:5px;width:3px}.vrsz:hover::after,.vrsz.on::after{background:var(--amb);box-shadow:0 0 8px #43d17a88}
+body.dragging,body.dragging *{user-select:none!important}
+.pgrp{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}
+.pgl,.bpgo{font:inherit;font-size:11.5px;font-weight:700;letter-spacing:.08em;background:#0d2a17;border:1px solid var(--amb);color:var(--amb);border-radius:3px;padding:2px 8px;cursor:pointer;min-width:46px;white-space:nowrap}
+.pgl:hover,.bpgo:hover{background:var(--amb);color:#04140a}
+.bpwrap{margin-top:16px;padding-top:12px;border-top:1px dashed var(--ln2)}
+.bprow{margin-bottom:16px}
+.bphead{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:4px;font-size:12px}
+.bpscroll{overflow-x:auto;padding-bottom:2px}
+.bptrack{display:flex;align-items:flex-end;position:relative;background:#121b1f;border:1px solid var(--ln);border-radius:3px;padding:4px 8px 34px}
+.bpcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column}
+.bplab{writing-mode:vertical-rl;transform:rotate(180deg);height:96px;font-size:10px;color:#9fb1b5;white-space:nowrap;align-self:center;line-height:1.15;overflow:hidden}
+.bpbox{height:30px;border:1px solid #000;margin-left:-1px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;cursor:pointer;overflow:hidden;white-space:nowrap;position:relative}
+.bpbox:hover{outline:2px solid var(--cy);outline-offset:-2px;z-index:3}
+.bpbox.cur{box-shadow:inset 0 0 0 3px var(--or)}
+.bpbox.out,.bpsb.out{opacity:.28;cursor:not-allowed}
+.bpgap .bpbox{background:#26343a;cursor:default;opacity:.8}.bpgap .bpbox:hover{outline:0}
+.bpsub{position:absolute;left:0;right:0;bottom:4px;height:27px;pointer-events:none}
+.bpsb{position:absolute;height:12px;border:1px solid #000;font-size:8.5px;line-height:11px;text-align:center;overflow:hidden;white-space:nowrap;cursor:pointer;pointer-events:auto}
+.bpsb:hover{outline:2px solid var(--cy);z-index:3}
+.bplim{position:absolute;top:0;bottom:0;border-left:2px dashed var(--rd);pointer-events:none;z-index:4}
+.bplim span{position:absolute;bottom:2px;left:4px;font-size:10px;color:var(--rd);white-space:nowrap;background:#121b1fdd;padding:0 3px}
+.bpwin{position:absolute;top:0;bottom:0;background:#ffb3471a;border-left:1px solid #ffb347aa;border-right:1px solid #ffb347aa;pointer-events:none;z-index:2}
+.tv3{background-image:repeating-linear-gradient(135deg,#0003 0 5px,transparent 5px 10px)}
+.bplegend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:4px;font-size:12px;color:var(--tx)}
+.bpp{font-weight:400;font-size:12px;margin-left:3px;letter-spacing:0;opacity:.55;font-family:"Segoe UI Symbol","DejaVu Sans","Noto Sans Symbols",sans-serif}
+.bpp.now{opacity:1;text-shadow:0 0 6px currentColor}
+.bpnow{color:var(--amb);font-size:12px}
+.bpprop{margin-top:10px;font-size:12px;color:var(--tx)}.bpprop b{font-family:"Segoe UI Symbol","DejaVu Sans","Noto Sans Symbols",sans-serif;font-weight:400;color:var(--amb);margin-right:4px}
+.bpprop .dim{display:block;margin-top:4px;font-size:11.5px}
+.bplegend i{display:inline-block;width:18px;height:18px;border:1px solid #000;vertical-align:-4px;margin-right:6px;border-radius:2px}
+.emi-head{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:16px;padding-top:12px;border-top:1px dashed var(--ln2)}
+.emi{margin-top:8px;height:300px;overflow:auto;border:1px solid var(--ln);border-radius:3px}
+.emi table{width:100%;border-collapse:collapse;font-size:12px}
+.emi th{position:sticky;top:0;background:#0b1114;color:var(--dim);font-weight:400;text-align:left;padding:4px 8px;border-bottom:1px solid var(--ln2);font-size:11px;letter-spacing:.06em}
+.emi td{padding:3px 8px;border-bottom:1px solid #141e22;white-space:nowrap}.emi td.n{white-space:normal}
+.emi tr{cursor:pointer}.emi tr:hover td{background:#16242a}.emi .f{color:var(--cy)}.emi .on{color:var(--gr)}.emi .off{color:#3b5058}
+.emi .src{font-size:10px;color:var(--dim)}
+.dec-grid{display:grid;grid-template-columns:minmax(0,var(--split,1fr)) 13px minmax(0,1.3fr);margin-top:10px}
+@media(max-width:980px){.dec-grid{grid-template-columns:minmax(0,1fr)!important;gap:12px}}
+.dec-grid canvas{display:block;width:100%;border:1px solid var(--ln);border-radius:3px;background:#030506;cursor:crosshair}
+#dec-spec{height:70px}#dec-wf{height:110px;margin-top:4px}
+.dec-out{margin:0;height:190px;min-height:80px;overflow:auto;background:#05080a;border:1px solid var(--ln2);border-radius:3px;padding:8px 10px;color:var(--amb);font-size:13px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.qbar{display:inline-block;width:80px;height:8px;border:1px solid var(--ln2);border-radius:2px;vertical-align:middle;position:relative;overflow:hidden}.qbar i{position:absolute;left:0;top:0;bottom:0;background:var(--amb);width:0}
+</style>
+</head>
+<body>
+<div class="top">
+  <span class="path">~/ifsc-sdr</span>
+  <span class="dim" id="clock">UTC</span>
+  <nav><a href="#s-rx">receptor</a><a href="#s-dec">decodificador</a><a href="#s-bd">bandas</a><a href="#s-st">estação</a><a href="#s-man">manual</a></nav>
+  <span class="sp"></span>
+  <span class="led" id="led-link" title="Conexão com a fonte de sinal (estação, demo ou WebUSB)"><i></i>ENLACE</span>
+  <span class="led" id="led-sdr" title="RTL-SDR da fonte entregando amostras"><i></i>SDR</span>
+  <span class="led" id="led-audio" title="Áudio tocando no seu navegador"><i></i>ÁUDIO</span>
+  <span class="led" id="led-rec" title="Gravação"><i></i>REC</span>
+  <span class="dim" id="top-users" title="Ouvintes conectados na estação"></span>
+</div>
+<div class="wrap">
+<pre class="banner" aria-label="IFSC SDR">██╗███████╗███████╗ ██████╗    ███████╗██████╗ ██████╗
+██║██╔════╝██╔════╝██╔════╝    ██╔════╝██╔══██╗██╔══██╗
+██║█████╗  ███████╗██║         ███████╗██║  ██║██████╔╝
+██║██╔══╝  ╚════██║██║         ╚════██║██║  ██║██╔══██╗
+██║██║     ███████║╚██████╗    ███████║██████╔╝██║  ██║
+╚═╝╚═╝     ╚══════╝ ╚═════╝    ╚══════╝╚═════╝ ╚═╝  ╚═╝</pre>
+<div class="sig">Author Ramon Mayor Martins, Ph.D. // <a href="https://github.com/rmayormartins" target="_blank" rel="noopener"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg> @rmayormartins</a> // <a href="https://wiki.sj.ifsc.edu.br/" target="_blank" rel="noopener">IFSC SJ - Área de Telecomunicações</a> // PU4MAY</div>
+<div class="man">
+  <b>NAME</b><span>ifsc-sdr: receptor de rádio pela web, da HF ao VHF e UHF, com o RTL-SDR da estação do IFSC São José</span>
+  <b>SYNOPSIS</b><span><code>ifsc-sdr</code> [estação | demo | meu RTL-SDR] [banda] [AM | USB | LSB | CW | NFM | WFM] [CW | RTTY | PSK31]</span>
+  <b class="tog" data-tog="man-desc">DESCRIPTION</b><span><span class="hint" data-tog="man-desc">clique para ler como funciona</span><span id="man-desc" class="hide">Um RTL-SDR (V3 ou V4; o modelo aparece em ESTACAO) fica ligado na estação do câmpus e enxerga uma janela de 2 MHz por vez, das ondas médias e curtas ao VHF e UHF. O servidor da estação calcula a <span class="tag g">CASCATA</span> uma vez para todos e manda a cada ouvinte um <span class="tag c">CANAL IQ</span> próprio de 16 kHz; a demodulação <span class="tag o">AM, SSB, CW, NFM</span> acontece aqui, no seu navegador (o <span class="tag o">WFM</span> do FM comercial, largo demais para o canal, é demodulado na estação e chega como áudio). Por isso várias pessoas escutam frequências diferentes ao mesmo tempo dentro da mesma janela. Sem a estação no ar, dá para usar o modo <span class="tag r">DEMO</span> (sinais simulados) ou o seu próprio RTL-SDR pelo WebUSB.</span></span>
+  <b class="man-desc-x hide">SEE ALSO</b><span class="man-desc-x hide">MANUAL(5), no fim da página: como funciona e como montar uma estação.</span>
+</div>
+
+<h2 id="s-rx">RECEPTOR(1) <small>clique na cascata para sintonizar; a roda do mouse aproxima</small></h2>
+<div class="sim-banner" id="demo-banner">DEMO: os sinais desta cascata são simulados no seu navegador, não vêm de antena nenhuma.</div>
+<div class="ask-banner" id="ask-band"><b>O link pede outra banda.</b> <span id="ask-text"></span><div class="row" style="margin-top:6px"><button class="btn sm" id="ask-go">trocar a banda para todos</button><button class="btn sm" id="ask-stay">ficar nesta janela</button></div></div>
+<div class="off-banner" id="off-banner"><b>Estação fora do ar.</b> <span id="off-text"></span><div class="row" style="margin-top:6px"><button class="btn sm" id="btn-retry">tentar de novo</button><button class="btn sm" id="btn-off-demo">abrir a DEMO</button><button class="btn sm" id="btn-off-usb">usar meu RTL-SDR</button></div></div>
+<div class="pn">
+  <div class="rxtop">
+    <div class="chips" id="srcsel" title="De onde vem o sinal">
+      <span class="chip src" data-src="remote" title="RTL-SDR da estação do IFSC, pela internet">ESTAÇÃO</span>
+      <span class="chip src" data-src="demo" title="Sinais simulados no navegador">DEMO</span>
+      <span class="chip src" data-src="usb" title="Seu RTL-SDR ligado neste computador (Chrome, Edge ou Opera)">MEU RTL-SDR</span>
+    </div>
+    <div class="fbox" title="Roda do mouse ou clique (metade de cima soma, de baixo subtrai) em cada dígito"><div class="fdisp" id="fdisp"></div><span class="funit">Hz</span></div>
+    <input type="text" id="fin" placeholder="kHz + Enter" title="Digite a frequência em kHz (ex.: 9580 ou 7074,5) e tecle Enter">
+    <div class="chips" id="modes"></div>
+    <span class="sp" style="flex:1"></span>
+    <button class="btn go" id="btn-listen">▶ OUVIR</button>
+  </div>
+  <div class="scope" id="scope">
+    <canvas id="spec"></canvas>
+    <div class="rsz" data-rs="spec" title="arraste a borda para mudar a altura do espectro"></div>
+    <div class="wfwrap"><canvas id="wf"></canvas><canvas id="wfov"></canvas><div class="listen-ov" id="listen-ov"><span>▶ CLIQUE PARA OUVIR</span></div></div>
+    <div class="rsz" data-rs="wf" title="arraste a borda para mudar a altura da cascata"></div>
+    <canvas id="scale"></canvas>
+  </div>
+  <div class="rxctl">
+    <div class="grp"><div class="l"><span>filtro</span><span id="pb-txt"></span></div><div class="chips" id="bws"></div>
+      <canvas id="pbw" title="Arraste para alargar ou estreitar o filtro (a roda também ajusta); a faixa laranja na cascata acompanha"></canvas>
+      <div class="r"><label title="Ajuste fino em torno do último ponto sintonizado">fino</label><input type="range" id="fine" min="-2000" max="2000" step="1" value="0" style="width:150px"><span class="v" id="fine-v">0 Hz</span><button class="btn sm" id="fine-0" title="Volta o ajuste fino para o centro">0</button></div>
+      <div class="r"><label>passo <select id="step"></select></label><label title="Tom do CW em Hz">tom CW <input type="number" id="pitch" value="700" min="300" max="1200" step="50" style="width:70px"></label></div></div>
+    <div class="grp"><div class="l"><span>áudio</span><span id="aud-txt" class="dim"></span></div>
+      <div class="r"><label>volume</label><input type="range" id="vol" min="0" max="100" value="60"><span class="v" id="vol-v">60%</span><button class="btn sm" id="btn-mute" title="Mudo (barra de espaço)">mudo</button></div>
+      <div class="r"><label>squelch</label><input type="range" id="sql" min="-160" max="-30" value="-160"><span class="v" id="sql-v">off</span></div>
+      <div class="r"><label><input type="checkbox" id="agc" checked> AGC</label><span id="mg-wrap" class="hide"><label>ganho</label> <input type="range" id="mgain" min="0" max="100" value="60"><span class="v" id="mgain-v">60 dB</span></span></div></div>
+    <div class="grp"><div class="l"><span>cascata</span><span id="zoom-txt"></span></div>
+      <div class="r"><button class="btn sm" id="z-out" title="Afastar (tecla -)">-</button><button class="btn sm" id="z-1" title="Ver a janela inteira">1×</button><button class="btn sm" id="z-in" title="Aproximar (tecla +)">+</button><select id="pal" title="Paleta de cores"><option value="classico" selected>clássico</option><option value="fosforo">fósforo</option><option value="turbo">turbo</option><option value="cinza">cinza</option></select><label><input type="checkbox" id="wf-auto" checked> auto</label></div>
+      <div class="r"><label>mín</label><input type="range" id="wf-min" min="-150" max="-20" value="-120"><span class="v" id="wf-min-v"></span></div>
+      <div class="r"><label>máx</label><input type="range" id="wf-max" min="-140" max="0" value="-50"><span class="v" id="wf-max-v"></span></div></div>
+    <div class="grp"><div class="l"><span>gravar</span><span id="rec-txt" class="dim"></span></div>
+      <div class="r"><button class="btn rec" id="btn-rec" title="Gravar (tecla r)">● GRAVAR</button><select id="rec-kind"><option value="audio">áudio (WAV mono)</option><option value="iq">IQ do canal (WAV estéreo)</option></select></div>
+      <div class="r dim" style="font-size:11px">O WAV fica no seu computador; nada é gravado na estação.</div></div>
+  </div>
+  <div class="rxbot">
+    <div class="grp chv"><div class="l"><span id="chv-title">canal ±8 kHz</span><span class="dim" id="chv-help">meio: ajuste fino; bordas: largura</span></div><canvas id="chspec"></canvas><canvas id="chwf"></canvas><div class="rsz" data-rs="chwf" title="arraste a borda para mudar a altura"></div></div>
+    <div class="vrsz" data-vs="rxbot" title="arraste a borda para mudar a largura"></div>
+    <div class="tiles">
+      <div class="tile g"><div class="l">sinal no filtro</div><div class="v" id="t-sig">-</div><div class="meter"><i id="sm-bar"></i><b id="sm-peak"></b></div><div class="u" id="t-sig-u">relativo ao fundo de escala do RTL-SDR</div></div>
+      <div class="tile"><div class="l">janela da banda</div><div class="v" id="t-win">-</div><div class="u" id="t-win-u"></div></div>
+      <div class="tile c"><div class="l">ouvintes</div><div class="v" id="t-users">-</div><div class="u" id="t-users-u"></div></div>
+      <div class="tile"><div class="l">enlace</div><div class="v" id="t-link">-</div><div class="u" id="t-link-u"></div></div>
+    </div>
+  </div>
+</div>
+
+<h2 id="s-dec" class="tog" data-tog="dec-body">DECODIFICADOR(2) <small>CW (Morse), RTTY e PSK31 a partir do áudio demodulado</small><span class="car">▸ clique para abrir</span></h2>
+<div class="pn hide" id="dec-body">
+  <div class="row">
+    <div class="chips" id="dec-modes"><span class="chip on" data-d="off">DESLIGADO</span><span class="chip" data-d="cw">CW (MORSE)</span><span class="chip" data-d="rtty">RTTY</span><span class="chip" data-d="psk">PSK31</span></div>
+    <label>tom <input type="number" id="dec-f0" value="700" step="1" min="100" max="3000" style="width:76px"> Hz</label>
+    <label title="Segue o sinal sozinho se ele derivar um pouco"><input type="checkbox" id="dec-afc" checked> acompanhar</label>
+    <span id="dec-rtty-opts" class="hide"><label>shift <select id="dec-shift"><option>170</option><option>425</option><option>850</option></select></label> <label>baud <select id="dec-baud"><option>45.45</option><option>50</option><option>75</option></select></label> <label><input type="checkbox" id="dec-inv"> inverter</label></span>
+    <span class="sp" style="flex:1"></span><span id="dec-stat" class="dim"></span>
+  </div>
+  <div class="dec-grid">
+    <div><canvas id="dec-spec"></canvas><canvas id="dec-wf"></canvas><div class="rsz" data-rs="dec-wf" title="arraste a borda para mudar a altura"></div><div class="dim" style="font-size:11.5px;margin-top:4px" id="dec-help">Escolha um modo. O espectro mostra o áudio de 0 a 3 kHz: clique no sinal para escolher o tom.</div></div>
+    <div class="vrsz" data-vs="dec" title="arraste a borda para mudar a largura"></div>
+    <div><pre class="dec-out" id="dec-out"></pre><div class="rsz" data-rs="dec-out" title="arraste a borda para mudar a altura"></div><div class="row" style="margin-top:2px"><button class="btn sm" id="dec-clear">limpar</button><button class="btn sm" id="dec-copy">copiar</button><span class="dim" style="font-size:11.5px">as bordas com alça mudam o tamanho dos quadros</span></div></div>
+  </div>
+</div>
+
+<h2 id="s-bd" class="tog" data-tog="bd-body">BANDAS(3) <small>janelas de 2 MHz, quadro de faixas e emissoras; trocar a banda vale para todos os ouvintes</small><span class="car">▸ clique para abrir</span></h2>
+<div class="pn hide" id="bd-body">
+  <div class="chips" id="presets"></div>
+  <div class="dim" id="policy-txt" style="margin-top:8px;font-size:12px"></div>
+  <div class="legend"><span><i style="background:#58d3e8"></i>outros ouvintes na cascata</span><span><i style="background:#ffb347"></i>você</span><span class="dim">os botões MF, HF, VHF e UHF abrem a janela no começo de cada faixa, dentro do alcance do RTL-SDR (500 kHz a 1,766 GHz)</span></div>
+  <div class="bpwrap"><b class="amb">QUADRO DE FAIXAS (BRASIL)</b> <span class="dim" style="font-size:11.5px">clique numa faixa para abrir a janela no começo dela; a moldura laranja é a janela atual</span>
+    <div id="bandplan"></div>
+    <div class="bplegend" id="bp-legend"></div>
+    <div class="bpprop"><div class="bplegend"><span><b>☼</b>melhor de dia</span><span><b>☾</b>melhor à noite</span><span><b>☼☾</b>de dia e de noite (de dia mais perto, à noite mais longe)</span><span class="bpnow" id="bp-now2"></span></div>
+      <span class="dim">Nas ondas curtas, o sinal vai longe porque a ionosfera o reflete. De dia, o Sol ioniza a camada D, que absorve as frequências baixas (OM, 160, 120, 90, 80, 60 e 49 m), enquanto a camada F2 fica forte o bastante para refletir as altas (de 22 m para cima). À noite a camada D some e as baixas viajam longe, mas a F2 enfraquece e as altas passam direto para o espaço. As faixas do meio (40 e 41 m, 31 m, 30 m e 25 m) funcionam nos dois períodos. Os ícones acesos são os que combinam com a hora atual na estação. É uma regra geral: as faixas altas (15, 12 e 10 m e o PX) dependem bastante do ciclo solar, e no nascer e no pôr do sol (a linha cinza) quase tudo pode abrir.</span></div>
+    <div class="dim" style="font-size:11px;margin-top:8px">Simplificado a partir do Plano de Atribuição, Destinação e Distribuição de Faixas de Frequências da Anatel (PDFF, Resolução nº 772/2025 e atualizações), da regulamentação do radioamador e do plano da UIT para a Região 2. As caixas escuras sem nome são outros usos (fixo, móvel e demais); para o detalhe oficial, consulte o PDFF.</div>
+  </div>
+  <div class="bm" id="bookmarks" style="margin-top:14px"></div>
+  <div class="emi-head"><b class="amb">EMISSORAS NA JANELA</b>
+    <label><input type="checkbox" id="emi-now" checked> só as que estão no ar agora (UTC)</label>
+    <input type="text" id="emi-q" placeholder="filtrar por nome, idioma, país" style="width:220px">
+    <label class="btn sm" title="Baixe o sked-xxx.csv em eibispace.de e carregue aqui (fica salvo neste navegador)">carregar CSV do EiBi<input type="file" id="emi-file" accept=".csv,.txt" class="hide"></label>
+    <span id="emi-src" class="dim" style="font-size:11.5px"></span></div>
+  <div class="emi" id="emi"></div>
+  <div class="rsz" data-rs="emi" title="arraste a borda para mudar a altura"></div>
+</div>
+
+<h2 id="s-st" class="tog" data-tog="st-body">ESTACAO(4) <small>quem está transmitindo para você</small><span class="car">▸ clique para abrir</span></h2>
+<div class="grid2 hide" id="st-body">
+  <div class="pn"><div class="kv" id="st-info"><span>estação</span><span>-</span></div></div>
+  <div class="pn">
+    <div class="dim" style="margin-bottom:6px">endereço do servidor da estação (WebSocket)</div>
+    <div class="row"><input type="text" id="srv-url" placeholder="wss://estacao.exemplo/ws" style="flex:1"><button class="btn go" id="btn-connect">CONECTAR</button></div>
+    <div class="dim" style="font-size:11.5px;margin-top:6px">A página no GitHub Pages é HTTPS, então o servidor precisa de <code class="cy">wss://</code> (veja o túnel no README). Na rede do câmpus, abra direto <code class="cy">http://IP-da-estação:8073</code>. Também funciona <code class="cy">?estacao=wss://...</code> no endereço da página.</div>
+    <details id="usb-cfg"><summary>MEU RTL-SDR: opções do WebUSB</summary><div>
+      <div class="r" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <label>receptor <select id="usb-hf"><option value="none" selected>RTL-SDR Blog V4 (HF embutida)</option><option value="up">outro dongle + upconverter externo</option><option value="ds">RTL-SDR V3 (amostragem direta Q na HF)</option></select></label>
+        <label id="usb-lo-l" class="hide">LO do upconverter <input type="number" id="usb-lo" value="125" step="0.001" style="width:90px"> MHz</label>
+        <label>ganho <select id="usb-gain"></select></label>
+        <label>ppm <input type="number" id="usb-ppm" value="0" style="width:60px"></label>
+        <label><input type="checkbox" id="usb-bias"> bias-T</label>
+      </div>
+      <div class="dim" style="font-size:11.5px;margin-top:6px">Só Chrome, Edge ou Opera no computador. No Linux, descarregue o driver DVB (<code class="cy">sudo modprobe -r dvb_usb_rtl28xxu</code>); no Windows, instale o WinUSB pelo Zadig. As opções valem na próxima vez que clicar em MEU RTL-SDR.</div>
+    </div></details>
+    <details id="adm" class="hide"><summary>administração da estação</summary><div>
+      <div class="row"><input type="password" id="adm-pw" placeholder="senha do config.json"><button class="btn sm" id="btn-adm">entrar</button><span id="adm-st" class="dim"></span></div>
+      <div class="row" style="margin-top:8px"><label>ganho do RTL-SDR <select id="adm-gain" disabled></select></label></div>
+    </div></details>
+  </div>
+</div>
+
+<h2 id="s-man" class="tog" data-tog="man-body">MANUAL(5) <small>como funciona e como montar uma estação</small><span class="car">▸ clique para abrir</span></h2>
+<div class="pn manual hide" id="man-body">
+<h3>COMO O SINAL CHEGA ATÉ VOCÊ</h3>
+<pre class="diag">antena ──> RTL-SDR V3 ou V4 ─────────> rtl_tcp ──> server.py ═══ WebSocket (wss) ═══> este navegador
+           (HF: amostragem direta no V3,  (USB)      │                                    │
+            upconverter no V4; 2,048 MS/s)           ├─ FFT 2048 média → cascata          ├─ cascata e espectro
+                                                  │  (uma só, para todos)              ├─ filtro complexo 255 taps
+                                                  ├─ canalizador overlap-save:         ├─ AM / USB / LSB / CW / NFM
+                                                  │  1 FFT de 65536 por bloco +        ├─ decodificador CW, RTTY, PSK31
+                                                  │  1 IFFT de 512 por ouvinte         ├─ AGC, squelch, gravação WAV
+                                                  │  → canal IQ 16 kHz de cada um      └─ AudioWorklet 48 kHz
+                                                  └─ WFM: IFFT de 8192 (256 kHz),
+                                                     discriminador, de-ênfase 75 µs
+                                                     → áudio mono 32 kHz</pre>
+<p>A estação funciona com o RTL-SDR Blog V3 ou V4, e o modelo de cada estação aparece em ESTACAO. O V4 cobre tudo sem troca de cabo: abaixo de 28,8 MHz ele liga sozinho um upconverter interno e uma entrada própria de HF. O V3 recebe a HF por amostragem direta (o sinal entra direto no conversor, de uns 500 kHz até 28,8 MHz), mais simples e menos sensível. Acima disso os dois sintonizam direto (FM, aviação, 2 m, marítimo, 70 cm, ISM, até cerca de 1,7 GHz). A estação também aceita um upconverter externo (veja o README). A janela (a taxa de amostragem, 2,048 MHz) é única para a estação inteira; dentro dela cada ouvinte escolhe a sua frequência, porque o servidor recorta para cada um o seu canal e a demodulação é feita no navegador de quem escuta. Quando alguém troca a banda, a janela muda para todos, e por isso há uma espera configurável entre trocas quando mais gente está ouvindo.</p>
+<h3>SINTONIA</h3>
+<p><b class="amb">Ouvir</b>: o botão OUVIR liga o áudio; clicar de novo silencia, e outro clique volta a tocar (a cascata e o decodificador continuam funcionando em silêncio). <b class="amb">Largura do filtro</b>: além dos botões prontos, arraste no controle do painel FILTRO (a borda laranja vai para onde está o mouse; a roda também ajusta; se a cascata estiver longe demais para mostrar a faixa, ela aproxima sozinha, e o botão 1× volta) ou pegue a borda da faixa laranja na cascata ou no quadro do canal; a faixa na cascata alarga ou estreita na hora, e a largura de cada modo fica salva neste navegador.</p>
+<p><b class="amb">Na cascata</b>: clique sintoniza; arrastar o meio da faixa laranja (a passagem do filtro) move a sintonia, e arrastar a borda dela muda a largura (com zoom, quando a faixa fica larga o bastante para pegar a borda); arrastar o resto desloca a vista quando há zoom; a roda aproxima. <b class="amb">Ajuste fino</b>: o controle "fino" vai até ±2 kHz em torno do último ponto clicado; no quadro "canal ±8 kHz", arrastar move a sintonia (com <kbd>Shift</kbd>, dez vezes mais devagar) e a roda anda 10 Hz por passo (1 Hz com <kbd>Shift</kbd>, 100 Hz com <kbd>Ctrl</kbd>). <b class="amb">Dígitos</b>: roda do mouse, ou clique na metade de cima (soma) e de baixo (subtrai). <b class="amb">Tamanho</b>: as bordas com uma alça no meio são arrastáveis. As horizontais (entre o espectro, a cascata e a escala, e embaixo das cascatas pequenas, do texto do decodificador e da lista de emissoras) mudam a altura; as verticais (entre o quadro do canal e os indicadores, e entre o espectro do decodificador e o texto) mudam a largura. Duplo clique numa borda volta ao tamanho padrão; o resto fica salvo neste navegador.</p>
+<p><kbd>←</kbd> <kbd>→</kbd> sintonia pelo passo, com <kbd>Shift</kbd> dez vezes mais; <kbd>+</kbd> <kbd>-</kbd> zoom; <kbd>A</kbd> AM, <kbd>U</kbd> USB, <kbd>L</kbd> LSB, <kbd>C</kbd> CW, <kbd>F</kbd> NFM, <kbd>W</kbd> WFM; <kbd>espaço</kbd> silencia e volta (o mesmo que clicar em OUVIR de novo); <kbd>R</kbd> gravar. O endereço da página guarda a frequência e o modo (<code>#f=9580&amp;m=am</code>), então dá para mandar o link de uma estação para alguém. Se o link aponta para fora da janela atual e outras pessoas estão ouvindo, a página pergunta antes de trocar a banda (a troca vale para todos); sozinho na estação, a troca é direta.</p>
+<h3>MODOS</h3>
+<p><b class="amb">AM</b> detector de envoltória com AGC pela portadora: radiodifusão em ondas médias e curtas, WWV, aviação. <b class="amb">USB/LSB</b> banda lateral única: fonia de radioamador (LSB abaixo de 10 MHz, USB acima por convenção) e modos digitais (FT8, PSK31 e RTTY em USB). <b class="amb">CW</b> telegrafia: o filtro estreito fica centrado na frequência mostrada e o batimento sai no tom escolhido. <b class="amb">NFM</b> FM de faixa estreita: 2 m, 70 cm, marítimo, 10 m. <b class="amb">WFM</b> FM comercial (mono): demodulado na estação, porque ocupa 200 kHz.</p>
+<h3>DECODIFICADOR</h3>
+<p><b class="amb">CW</b>: sintonize em CW (o tom já vem do "tom CW") ou em USB e clique na linha do sinal no espectro do decodificador; a velocidade em palavras por minuto é estimada sozinha. <b class="amb">RTTY</b>: 45,45 baud e 170 Hz de shift é o padrão do radioamador; clique no meio das duas linhas (marca e espaço). Por convenção a marca é a frequência de RF mais alta, e o decodificador já considera se você está em USB ou LSB; se sair lixo, marque "inverter". <b class="amb">PSK31</b>: em USB, clique na linha do sinal; o acompanhamento corrige pequenas derivas. Em sinais fracos ou com desvanecimento aparecem caracteres errados, como em qualquer decodificador.</p>
+<h3>QUADRO DE FAIXAS</h3>
+<p>Em BANDAS, os botões <b class="amb">MF</b>, <b class="amb">HF</b>, <b class="amb">VHF</b> e <b class="amb">UHF</b> abrem uma janela de 2 MHz no começo de cada faixa, respeitando o alcance do RTL-SDR (V3 com amostragem direta ou V4): 500 kHz, 3 MHz, 30 MHz e 300 MHz. Embaixo deles fica o quadro de faixas do Brasil, no estilo dos quadros de atribuição: cada caixa é uma faixa, com os limites escritos em cima e a cor do serviço (a legenda fica embaixo). Clicar numa caixa abre a janela no começo daquela faixa, já no modo usual dela (AM nas ondas curtas e na aviação, LSB ou USB no radioamador, WFM no FM, NFM no resto); se a faixa já cabe na janela atual, só a sintonia muda. A moldura laranja mostra a janela que está no ar. A linha de baixo de cada faixa traz os serviços pequenos (marítimo e aeronáutico em HF, frequência padrão, 630 m, 121,5 MHz, ISM). O que fica fora do alcance do RTL-SDR (abaixo de 500 kHz e acima de 1,766 GHz) aparece apagado e não abre. As caixas escuras sem nome são outros usos (fixo, móvel e demais). O quadro é uma simplificação do PDFF da Anatel (Resolução nº 772/2025 e atualizações) e do plano da UIT para a Região 2; para qualquer uso oficial, vale o PDFF.</p>
+<p>Nas faixas de radiodifusão, radioamador e PX até 30 MHz, ☼ marca as que funcionam melhor de dia, ☾ as melhores à noite e ☼☾ as que funcionam nos dois períodos. De dia a camada D da ionosfera absorve as frequências baixas e a camada F2 reflete as altas; à noite a D some e a F2 enfraquece, então as baixas vão longe e as altas atravessam. Os ícones acesos combinam com a hora atual na estação, calculada pela posição do Sol em São José; no nascer e no pôr do sol (a linha cinza) todos acendem. É uma regra geral, e as faixas altas dependem do ciclo solar.</p>
+<p>As seções DECODIFICADOR, BANDAS, ESTACAO e MANUAL abrem e fecham com um clique no título, e a página lembra quais você deixou abertas.</p>
+<h3>EMISSORAS</h3>
+<p>A lista em BANDAS junta três fontes: a grade de ondas curtas do <a href="http://www.eibispace.de/" target="_blank" rel="noopener">EiBi</a> (gratuita, atualizada a cada temporada, baixada pela estação; nos modos DEMO e MEU RTL-SDR dá para carregar o CSV à mão), a lista local da estação (FM da região, para conferir no Mosaico da Anatel) e os marcadores fixos. "No ar agora" compara o horário UTC e os dias da semana da grade; propagação e mudanças de última hora não entram na conta.</p>
+<h3>LIMITES HONESTOS</h3>
+<ul>
+<li>O RTL-SDR tem 8 bits: sinais muito fortes de ondas médias e de FM podem saturar e espalhar espúrios. Um filtro rejeita-OM ou rejeita-FM na antena ajuda muito.</li>
+<li>O V4 precisa de um driver recente (o da RTL-SDR Blog); pacotes antigos de librtlsdr das distribuições não sabem ligar a HF dele. Use ganho manual: o AGC do sintonizador não funciona bem no V4.</li>
+<li>No V3, a HF por amostragem direta não tem pré-amplificador nem filtro, e o ganho não muda nada abaixo de 28,8 MHz: ela depende de uma antena boa de HF (um fio longo, de 10 m ou mais, longe do ruído do prédio). Uma antena feita para VHF e UHF quase não traz ondas curtas.</li>
+<li>A leitura do sinal é em dBFS (relativa ao fundo de escala do conversor), não em dBm nem unidades S, porque a estação não está calibrada.</li>
+<li>Atraso total de cerca de 0,3 a 1 s entre a antena e o seu fone (rede, cascata e buffer de áudio).</li>
+<li>O modo MEU RTL-SDR usa WebUSB: só Chrome, Edge e Opera no computador; não funciona em celular, Firefox nem Safari.</li>
+</ul>
+<h3>MONTAR UMA ESTAÇÃO</h3>
+<p>O servidor é um único arquivo Python (<code>station/server.py</code>, com numpy e aiohttp) que conversa com o <code>rtl_tcp</code>. O passo a passo, incluindo como deixar o computador ligando o serviço sozinho e como publicar um endereço <code>wss://</code> fixo para esta página, está no README do repositório. Para testar sem hardware: <code>python3 server.py --sim</code> e abrir <code>http://localhost:8073</code>.</p>
+</div>
+
+<footer>
+  <span>IFSC SDR <span id="ver"></span></span>
+  <span>Código: <a href="https://github.com/rmayormartins/ifsc-sdr" target="_blank" rel="noopener">github.com/rmayormartins/ifsc-sdr</a></span>
+  <span>Driver RTL2832U/R820T por WebUSB: webrtlsdr de Jacobo Tarrío (Apache 2.0), embutido sem alterações.</span>
+  <span>Quadro de faixas simplificado a partir do PDFF da Anatel e do plano da UIT para a Região 2; para uso oficial, vale o PDFF.</span>
+</footer>
+</div>
+<div id="toasts"></div>
+
+<script>/*__WEBRTL__*/</script>
+<script>
+'use strict';
+// =====================================================================
+// IFSC SDR: página do ouvinte. Arquivo único para GitHub Pages.
+// Endereço da estação: preencha DEFAULT_SERVER (wss://.../ws) quando a
+// estação tiver um endereço público fixo. Vazio = abre a DEMO.
+// =====================================================================
+const DEFAULT_SERVER = 'wss://projetosdr.taildd9081.ts.net/ws';
+const APP_VERSION = '1.5.0';
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kHz = (f, d = 2) => (f / 1e3).toLocaleString('pt-BR', {minimumFractionDigits: d, maximumFractionDigits: d});
+const MHz = (f, d = 3) => (f / 1e6).toLocaleString('pt-BR', {minimumFractionDigits: d, maximumFractionDigits: d});
+
+const DEFAULT_PRESETS = [
+  {"id":"mw","name":"Ondas médias (AM)","center":1100000,"freq":740000,"mode":"am"},
+  {"id":"80m","name":"80 m + 90/75 m","center":3700000,"freq":3750000,"mode":"lsb"},
+  {"id":"60m","name":"60 m + 49 m","center":5500000,"freq":6010000,"mode":"am"},
+  {"id":"40m","name":"40 m + 41 m","center":7150000,"freq":7110000,"mode":"lsb"},
+  {"id":"31m","name":"31 m + 30 m + WWV","center":9650000,"freq":9580000,"mode":"am"},
+  {"id":"25m","name":"25 m","center":11850000,"freq":11780000,"mode":"am"},
+  {"id":"20m","name":"20 m + 22 m","center":14100000,"freq":14200000,"mode":"usb"},
+  {"id":"19m","name":"19 m","center":15450000,"freq":15400000,"mode":"am"},
+  {"id":"17m","name":"17 m + 16 m","center":17900000,"freq":18140000,"mode":"usb"},
+  {"id":"15m","name":"15 m + 13 m","center":21400000,"freq":21300000,"mode":"usb"},
+  {"id":"10m","name":"10 m","center":28500000,"freq":28400000,"mode":"usb"},
+  {"id":"fm88","name":"FM 88-90","center":89000000,"freq":89100000,"mode":"wfm"},
+  {"id":"fm90","name":"FM 90-92","center":91000000,"freq":90700000,"mode":"wfm"},
+  {"id":"fm92","name":"FM 92-94","center":93000000,"freq":93100000,"mode":"wfm"},
+  {"id":"fm96","name":"FM 96-98","center":97000000,"freq":97700000,"mode":"wfm"},
+  {"id":"fm98","name":"FM 98-100","center":99000000,"freq":98300000,"mode":"wfm"},
+  {"id":"fm100","name":"FM 100-102","center":101000000,"freq":100900000,"mode":"wfm"},
+  {"id":"fm102","name":"FM 102-104","center":103000000,"freq":103300000,"mode":"wfm"},
+  {"id":"fm104","name":"FM 104-106","center":105000000,"freq":105500000,"mode":"wfm"},
+  {"id":"air1","name":"Aviação 118-120","center":119000000,"freq":118700000,"mode":"am"},
+  {"id":"air2","name":"Aviação 120-122 (121,5)","center":121000000,"freq":120100000,"mode":"am"},
+  {"id":"air3","name":"Aviação 126-128","center":127000000,"freq":126900000,"mode":"am"},
+  {"id":"sat137","name":"Satélites 137 MHz","center":137500000,"freq":137500000,"mode":"nfm"},
+  {"id":"2m","name":"2 m (144-146)","center":145000000,"freq":145250000,"mode":"nfm"},
+  {"id":"2mb","name":"2 m (146-148)","center":147000000,"freq":146700000,"mode":"nfm"},
+  {"id":"mar","name":"Marítimo VHF (canal 16)","center":156800000,"freq":156800000,"mode":"nfm"},
+  {"id":"ism","name":"ISM 433 MHz","center":433920000,"freq":433920000,"mode":"am"},
+  {"id":"70sat","name":"70 cm satélites (435-437)","center":436000000,"freq":435500000,"mode":"nfm"},
+  {"id":"70rep","name":"70 cm (438-440)","center":439000000,"freq":439100000,"mode":"nfm"},
+];
+const DEFAULT_BOOKMARKS = [
+  {"freq":7074000,"name":"FT8 40 m","mode":"usb"},
+  {"freq":7070500,"name":"PSK31 40 m","mode":"usb"},
+  {"freq":10000000,"name":"WWV 10 MHz","mode":"am"},
+  {"freq":14074000,"name":"FT8 20 m","mode":"usb"},
+  {"freq":14070500,"name":"PSK31 20 m","mode":"usb"},
+  {"freq":15000000,"name":"WWV 15 MHz","mode":"am"},
+  {"freq":21074000,"name":"FT8 15 m","mode":"usb"},
+  {"freq":28074000,"name":"FT8 10 m","mode":"usb"},
+  {"freq":121500000,"name":"Emergência aeronáutica","mode":"am"},
+  {"freq":145800000,"name":"ISS (voz e SSTV, quando ativa)","mode":"nfm"},
+  {"freq":156800000,"name":"Canal 16 marítimo (chamada e socorro)","mode":"nfm"},
+  {"freq":433920000,"name":"ISM 433,92 (sensores e controles)","mode":"am"},
+];
+// FM da Grande Florianópolis: lista inicial de agregadores (streema, TuneIn, Senado); confira no Mosaico da Anatel
+const DEFAULT_EMISSORAS = [
+  {"freq":87700000,"name":"Rádio Princesa da Ilha (comunitária)","mode":"wfm","fonte":"streema"},
+  {"freq":90700000,"name":"Cidade FM Florianópolis","mode":"wfm","fonte":"streema"},
+  {"freq":91300000,"name":"Alpha FM Florianópolis","mode":"wfm","fonte":"streema"},
+  {"freq":92100000,"name":"Rádio Antena 1","mode":"wfm","fonte":"streema"},
+  {"freq":92500000,"name":"Mega Hits","mode":"wfm","fonte":"TuneIn"},
+  {"freq":93100000,"name":"Rádio Senado","mode":"wfm","fonte":"Senado Federal"},
+  {"freq":97700000,"name":"Massa FM Florianópolis","mode":"wfm","fonte":"streema"},
+  {"freq":98300000,"name":"Rádio Campeche (comunitária)","mode":"wfm","fonte":"streema"},
+  {"freq":100900000,"name":"Atlântida FM Florianópolis","mode":"wfm","fonte":"streema"},
+  {"freq":101700000,"name":"Jovem Pan FM Florianópolis","mode":"wfm","fonte":"streema"},
+  {"freq":103300000,"name":"Jovem Pan News Florianópolis","mode":"wfm","fonte":"streema"},
+  {"freq":105500000,"name":"Rádio Divino Oleiro","mode":"wfm","fonte":"streema"},
+];
+// ---------------------------------------------------------------- quadro de faixas (MF, HF, VHF, UHF)
+// Simplificado a partir do PDFF da Anatel (Resolução nº 772/2025 e atualizações), da regulamentação do radioamador
+// (Resolução nº 697/2018) e do plano da UIT para a Região 2. Entradas: [início Hz, fim Hz, serviço, rótulo, descrição, peso].
+const V4_MIN = 500e3, V4_MAX = 1766e6;
+const SVC = {
+  bc:{n:'Radiodifusão sonora (OM, OC, FM)', c:'#e8423a', t:'#fff'},
+  tv:{n:'Radiodifusão de TV', c:'#f3d23c', t:'#1a1500'},
+  tv3:{n:'TV 3.0 (faixa em transição)', c:'#f3d23c', t:'#1a1500', x:'tv3'},
+  ham:{n:'Radioamador', c:'#2fbf5b', t:'#03160a'},
+  cb:{n:'Rádio do Cidadão (PX)', c:'#ffa94d', t:'#231300'},
+  mar:{n:'Serviços marítimos', c:'#3fdcef', t:'#02232b'},
+  aer:{n:'Serviços aeronáuticos', c:'#2d8ae0', t:'#fff'},
+  sat:{n:'Satélites (meteorologia, navegação, móvel)', c:'#8e6cf0', t:'#fff'},
+  std:{n:'Frequência padrão e sinais horários', c:'#6a1f8a', t:'#fff'},
+  cel:{n:'Telefonia móvel (SMP, 4G e 5G)', c:'#8b1e1e', t:'#fff'},
+  ism:{n:'ISM e radiação restrita (Wi-Fi, 433, 900)', c:'#ff6fa1', t:'#22000c'},
+  ast:{n:'Radioastronomia (faixa protegida)', c:'#7d8a8f', t:'#0b1114'},
+  mob:{n:'Fixo e móvel (outros serviços)', c:'#d9dee0', t:'#1a1f22'},
+};
+const BP_ROWS = [
+  {g:'MF', title:'MF', span:'300 kHz a 3 MHz', start:V4_MIN, mode:'am', unit:'kHz', main:[
+    [300e3,405e3,'aer','NDB','Radionavegação aeronáutica (radiofaróis NDB)',1.1],
+    [415e3,495e3,'mar','Marít.','Móvel marítimo',1],
+    [495e3,505e3,'mar','500','Móvel: socorro e chamada (antigos 500 kHz)',.8],
+    [525e3,1705e3,'bc','OM (AM)','Radiodifusão em ondas médias (AM)',5],
+    [1800e3,2000e3,'ham','160','Radioamador 160 m',1],
+    [2065e3,2107e3,'mar','Marít.','Móvel marítimo',.9],
+    [2170e3,2194e3,'mar','2182','Móvel marítimo (2182 kHz: socorro e chamada)',.9],
+    [2300e3,2495e3,'bc','120','Radiodifusão tropical 120 m',1],
+    [2495e3,2505e3,'std','2,5','Frequência padrão e sinais horários (2500 kHz)',.8],
+    [2850e3,3025e3,'aer','Aero','Móvel aeronáutico (R)',1],
+  ], sub:[[472e3,479e3,'ham','630 m','Radioamador 630 m (secundário)']]},
+  {g:'HF', title:'HF', span:'3 a 30 MHz', start:3e6, mode:'am', unit:'kHz', main:[
+    [3200e3,3400e3,'bc','90','Radiodifusão tropical 90 m'],[3500e3,4000e3,'ham','80','Radioamador 80 m'],
+    [4750e3,5060e3,'bc','60','Radiodifusão tropical 60 m'],[5351.5e3,5366.5e3,'ham','60','Radioamador 60 m (secundário)'],
+    [5900e3,6200e3,'bc','49','Radiodifusão 49 m'],[7000e3,7300e3,'ham','40','Radioamador 40 m'],
+    [7300e3,7400e3,'bc','41','Radiodifusão 41 m (na Região 2, 7300 a 7400 kHz)'],[9400e3,9900e3,'bc','31','Radiodifusão 31 m'],
+    [10100e3,10150e3,'ham','30','Radioamador 30 m (secundário)'],[11600e3,12100e3,'bc','25','Radiodifusão 25 m'],
+    [13570e3,13870e3,'bc','22','Radiodifusão 22 m'],[14000e3,14350e3,'ham','20','Radioamador 20 m'],
+    [15100e3,15800e3,'bc','19','Radiodifusão 19 m'],[17480e3,17900e3,'bc','16','Radiodifusão 16 m'],
+    [18068e3,18168e3,'ham','17','Radioamador 17 m'],[18900e3,19020e3,'bc','15','Radiodifusão 15 m'],
+    [21000e3,21450e3,'ham','15','Radioamador 15 m'],[21450e3,21850e3,'bc','13','Radiodifusão 13 m'],
+    [24890e3,24990e3,'ham','12','Radioamador 12 m'],[25670e3,26100e3,'bc','11','Radiodifusão 11 m'],
+    [26960e3,27860e3,'cb','PX','Rádio do Cidadão (PX), 26,960 a 27,860 MHz'],[28000e3,29700e3,'ham','10','Radioamador 10 m'],
+  ], sub:[
+    [3025e3,3155e3,'aer','','Móvel aeronáutico (OR)'],[3400e3,3500e3,'aer','','Móvel aeronáutico (R)'],[4063e3,4438e3,'mar','','Móvel marítimo'],
+    [4650e3,4750e3,'aer','','Móvel aeronáutico'],[4995e3,5005e3,'std','5','Frequência padrão (5 MHz)'],[5450e3,5730e3,'aer','','Móvel aeronáutico'],
+    [6200e3,6525e3,'mar','','Móvel marítimo'],[6525e3,6765e3,'aer','','Móvel aeronáutico'],[8195e3,8815e3,'mar','','Móvel marítimo'],
+    [8815e3,9040e3,'aer','','Móvel aeronáutico'],[9995e3,10005e3,'std','10','Frequência padrão (10 MHz)'],[10005e3,10100e3,'aer','','Móvel aeronáutico (R)'],
+    [11175e3,11400e3,'aer','','Móvel aeronáutico'],[12230e3,13200e3,'mar','','Móvel marítimo'],[13200e3,13360e3,'aer','','Móvel aeronáutico'],
+    [14990e3,15010e3,'std','15','Frequência padrão (15 MHz)'],[15010e3,15100e3,'aer','','Móvel aeronáutico (OR)'],[16360e3,17410e3,'mar','','Móvel marítimo'],
+    [17900e3,18030e3,'aer','','Móvel aeronáutico'],[18780e3,18900e3,'mar','','Móvel marítimo'],[19680e3,19800e3,'mar','','Móvel marítimo'],
+    [19990e3,20010e3,'std','20','Frequência padrão (20 MHz)'],[21924e3,22000e3,'aer','','Móvel aeronáutico (R)'],[22000e3,22855e3,'mar','','Móvel marítimo'],
+    [23200e3,23350e3,'aer','','Móvel aeronáutico (OR)'],[25005e3,25010e3,'std','25','Frequência padrão (25 MHz)'],[25070e3,25210e3,'mar','','Móvel marítimo'],
+    [26100e3,26175e3,'mar','','Móvel marítimo'],
+  ]},
+  {g:'VHF', title:'VHF', span:'30 a 300 MHz', start:30e6, mode:'nfm', unit:'MHz', main:[
+    [30e6,50e6,'mob','Fixo/Móvel','Fixo e móvel',1.4],[50e6,54e6,'ham','6','Radioamador 6 m',.8],
+    [54e6,72e6,'tv','C2-C4','TV VHF baixo, canais 2 a 4 (fora da TV digital)',1.3],
+    [72e6,76e6,'mob','','Fixo/móvel, radioastronomia (73 a 74,6) e radiofarol aeronáutico de 75 MHz',.6],
+    [76e6,88e6,'bc','FM est.','FM estendido (antigos canais 5 e 6 de TV); a faixa de FM vai de 76 a 108 MHz',1.3],
+    [88e6,108e6,'bc','FM','Radiodifusão sonora em FM',2],
+    [108e6,117.975e6,'aer','Nav','Radionavegação aeronáutica (VOR, ILS)',1.1],[117.975e6,137e6,'aer','Com AM','Móvel aeronáutico (fonia em AM)',1.5],
+    [137e6,138e6,'sat','Sat','Satélites (meteorologia, operação espacial, móvel)',.7],[138e6,144e6,'mob','','Fixo e móvel',.7],
+    [144e6,148e6,'ham','2','Radioamador 2 m',.9],[148e6,156e6,'mob','','Fixo e móvel',.8],
+    [156e6,162e6,'mar','Marít.','Móvel marítimo VHF (canal 16: 156,8 MHz)',1],[162e6,174e6,'mob','','Fixo e móvel',.9],
+    [174e6,216e6,'tv','C7-C13','TV digital VHF alto, canais 7 a 13',2],[216e6,220e6,'mob','','Fixo e móvel',.5],
+    [220e6,225e6,'ham','1,25','Radioamador 1,25 m',.8],[225e6,250e6,'mob','','Fixo e móvel (inclui aeronáutico)',.9],
+    [250e6,300e6,'tv3','TV 3.0','TV 3.0: 250 a 322 MHz, em transição',1.5],
+  ], sub:[[121.5e6,121.5e6,'aer','121,5','Emergência aeronáutica (121,5 MHz)']]},
+  {g:'UHF', title:'UHF', span:'300 MHz a 3 GHz', start:300e6, mode:'nfm', unit:'MHz', main:[
+    [300e6,322e6,'tv3','TV 3.0','TV 3.0: 250 a 322 MHz, em transição',.8],[322e6,328.6e6,'mob','','Fixo, móvel e radioastronomia',.4],
+    [328.6e6,335.4e6,'aer','ILS','Radionavegação aeronáutica (rampa do ILS)',.6],[335.4e6,400e6,'mob','Fixo/Móvel','Fixo e móvel',1.2],
+    [400.15e6,406e6,'sat','Meteo','Radiossondas e satélites meteorológicos',.8],[406e6,406.1e6,'sat','406','Radiobalizas de emergência (Cospas-Sarsat)',.5],
+    [406.1e6,430e6,'mob','','Fixo e móvel',.7],[430e6,440e6,'ham','70 cm','Radioamador 70 cm (secundário)',.9],
+    [440e6,450e6,'mob','','Fixo e móvel',.4],[450e6,470e6,'mob','450','Serviços móveis na faixa de 450 MHz',.7],
+    [470e6,608e6,'tv','C14-C36','TV digital UHF, canais 14 a 36',1.8],[608e6,614e6,'ast','C37','Canal 37: radioastronomia',.5],
+    [614e6,698e6,'tv','C38-C51','TV digital UHF, canais 38 a 51 (faixa de 600 MHz)',1.4],
+    [703e6,708e6,'mob','SLP','Segurança pública e infraestrutura (SLP)',.5],[708e6,748e6,'cel','700 Up','SMP 700 MHz (subida)',.9],
+    [758e6,763e6,'mob','SLP','Segurança pública e infraestrutura (SLP)',.5],[763e6,803e6,'cel','700 Dw','SMP 700 MHz (descida)',.9],
+    [806e6,824e6,'mob','SLP','SLP e segurança pública (809 a 819 / 854 a 864 MHz)',.6],[824e6,849e6,'cel','850 Up','SMP 850 MHz (subida)',.7],
+    [851e6,869e6,'mob','SLP','SLP e segurança pública',.6],[869e6,894e6,'cel','850 Dw','SMP 850 MHz (descida)',.7],
+    [894e6,915e6,'cel','900 Up','SMP 900 MHz (subida) e outros serviços móveis',.7],[915e6,928e6,'ism','ISM','Radiação restrita 915 a 928 MHz e radioamador (secundário)',.6],
+    [928e6,943.5e6,'mob','','Fixo e móvel',.5],[943.5e6,960e6,'cel','900 Dw','SMP 900 MHz (descida)',.7],
+    [960e6,1164e6,'aer','DME','Radionavegação aeronáutica (DME, transponders 1030/1090)',1],
+    [1164e6,1215e6,'sat','L5/E5','Radionavegação por satélite (GPS L5, Galileo E5)',.6],[1215e6,1240e6,'sat','L2','Radionavegação por satélite (GPS L2)',.5],
+    [1240e6,1300e6,'ham','23 cm','Radioamador 23 cm (secundário)',.7],[1300e6,1350e6,'aer','Radar','Radionavegação aeronáutica (radares)',.5],
+    [1350e6,1400e6,'mob','','Fixo, móvel e radiolocalização',.4],[1400e6,1427e6,'ast','1420','Radioastronomia (linha do hidrogênio, 1420,4 MHz)',.6],
+    [1427e6,1518e6,'mob','','Fixo e móvel',.5],[1518e6,1559e6,'sat','MSS','Móvel por satélite (descida)',.6],
+    [1559e6,1610e6,'sat','L1','Radionavegação por satélite (GPS L1 1575,42, Galileo, GLONASS)',.6],
+    [1610e6,1660.5e6,'sat','MSS','Móvel por satélite (subida)',.6],[1660.5e6,1670e6,'ast','RA','Radioastronomia',.4],
+    [1670e6,1710e6,'sat','Meteo','Satélites meteorológicos (HRPT)',.5],[1710e6,1785e6,'cel','1800 Up','SMP 1800 MHz (subida)',.7],
+    [1805e6,1880e6,'cel','1800 Dw','SMP 1800 MHz (descida)',.7],[1920e6,1980e6,'cel','2100 Up','SMP 2100 MHz (subida)',.6],
+    [2110e6,2170e6,'cel','2100 Dw','SMP 2100 MHz (descida)',.6],[2300e6,2390e6,'cel','2,3 GHz','SMP 2,3 GHz (5G)',.6],
+    [2400e6,2483.5e6,'ism','Wi-Fi','ISM 2,4 GHz (Wi-Fi, Bluetooth)',.6],[2500e6,2690e6,'cel','2,5 GHz','SMP 2,5 GHz',.7],
+  ], sub:[[902e6,907.5e6,'ism','ISM','Radiação restrita 902 a 907,5 MHz e radioamador (secundário)'],[433.05e6,434.79e6,'ism','433','ISM 433 MHz (radiação restrita)']]},
+];
+// faixas desenhadas embaixo da escala da cascata (tudo menos "fixo e móvel")
+const BANDPLAN = [];
+for (const r of BP_ROWS) for (const e of r.main.concat(r.sub)){
+  if (e[2] === 'mob' || e[1] <= e[0]) continue;
+  const lbl = /^\d+$/.test(e[3]) && (e[2] === 'ham' || e[2] === 'bc') ? e[3] + ' m' : e[3];
+  BANDPLAN.push([e[0], e[1], e[2], lbl]);
+}
+const MODES = {
+  am:  {name:'AM',  bws:[5000,7000,9000,12000], bw:9000,  snap:5000, step:1000},
+  usb: {name:'USB', bws:[1800,2400,2700,3000],  bw:2700,  snap:100,  step:100},
+  lsb: {name:'LSB', bws:[1800,2400,2700,3000],  bw:2700,  snap:100,  step:100},
+  cw:  {name:'CW',  bws:[250,500,800,1200],     bw:500,   snap:10,   step:10},
+  nfm: {name:'NFM', bws:[8000,11000,14000],     bw:11000, snap:1000, step:1000},
+  wfm: {name:'WFM', bws:[200000],               bw:200000, snap:100000, step:100000},
+};
+const STEPS = [10,50,100,500,1000,5000,9000,10000];
+function passband(mode, bw){
+  if (mode === 'usb') return [300, 300 + bw];
+  if (mode === 'lsb') return [-300 - bw, -300];
+  return [-bw/2, bw/2];
+}
+
+// ---------------------------------------------------------------- estado
+const S = {
+  src:null, kind:'', fs:2048000, center:7150000, chRate:16000, fftN:2048,
+  freq:7110000, srvFreq:7110000, mode:'lsb', bw:{am:9000,usb:2700,lsb:2700,cw:500,nfm:11000,wfm:200000}, fineBase:7110000,
+  wfmRate:32000, wfmCh:256000, upMax:30e6, rfMax:1766e6, emissoras:DEFAULT_EMISSORAS, eibiSrv:'',
+  step:100, zoom:1, vc:7150000,
+  presets:DEFAULT_PRESETS, bookmarks:DEFAULT_BOOKMARKS, preset:'40m', policy:'anyone', cooldown:15,
+  station:{}, users:[], myId:'', listeners:0, max:0, up:0, ds:0, srcOk:false, srcText:'',
+  wfMin:-120, wfMax:-50, auto:true, pal:'classico',
+  vol:0.6, sql:-160, agc:true, mgain:60, mute:false, pitch:700,
+  bytes:0, rate:0, rtt:null, admin:false, gain:'auto', hello:false, pendingHash:null,
+};
+
+// ---------------------------------------------------------------- FFT radix-2 (também usada no worker)
+function makeFFT(n){
+  const lv = Math.round(Math.log2(n));
+  if ((1 << lv) !== n) throw new Error('FFT precisa de potência de 2');
+  const h = n >> 1, cs = new Float64Array(h), sn = new Float64Array(h), rev = new Uint32Array(n);
+  for (let i = 0; i < h; i++){ cs[i] = Math.cos(2*Math.PI*i/n); sn[i] = Math.sin(2*Math.PI*i/n); }
+  for (let i = 0; i < n; i++){ let r = 0, x = i; for (let b = 0; b < lv; b++){ r = (r << 1) | (x & 1); x >>= 1; } rev[i] = r; }
+  return function(re, im, inv){
+    for (let i = 0; i < n; i++){ const j = rev[i]; if (j > i){ let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+    const sg = inv ? 1 : -1;
+    for (let size = 2; size <= n; size <<= 1){
+      const half = size >> 1, step = n / size;
+      for (let i = 0; i < n; i += size){
+        for (let j = i, k = 0; j < i + half; j++, k += step){
+          const l = j + half, c = cs[k], s = sg*sn[k];
+          const tr = re[l]*c - im[l]*s, ti = re[l]*s + im[l]*c;
+          re[l] = re[j] - tr; im[l] = im[j] - ti; re[j] += tr; im[j] += ti;
+        }
+      }
+    }
+  };
+}
+
+// ---------------------------------------------------------------- paletas
+const PALETTES = {
+  fosforo:[[0,'#000000'],[0.18,'#03170d'],[0.38,'#07431f'],[0.58,'#11853f'],[0.74,'#3ad06e'],[0.88,'#c4f76c'],[1,'#ffffff']],
+  turbo:[[0,'#30123b'],[0.1,'#4145ab'],[0.2,'#4675ed'],[0.3,'#39a2fc'],[0.4,'#1bcfd4'],[0.5,'#24eca6'],[0.6,'#61fc6c'],[0.7,'#a4fc3b'],[0.8,'#d1e834'],[0.9,'#f3b42e'],[0.96,'#f66b19'],[1,'#ca2a04']],
+  classico:[[0,'#000014'],[0.25,'#0000b4'],[0.45,'#0096ff'],[0.6,'#00ff8c'],[0.75,'#ffff00'],[0.9,'#ff4600'],[1,'#ffffff']],
+  cinza:[[0,'#000000'],[1,'#ffffff']],
+};
+function palColor(pal, t){
+  const st = PALETTES[pal] || PALETTES.fosforo;
+  for (let i = 1; i < st.length; i++){
+    if (t <= st[i][0]){
+      const [a, ca] = st[i-1], [b, cb] = st[i], u = (t - a) / (b - a || 1);
+      const pa = parseInt(ca.slice(1), 16), pb = parseInt(cb.slice(1), 16);
+      const ch = s => Math.round(((pa >> s) & 255) * (1 - u) + ((pb >> s) & 255) * u);
+      return [ch(16), ch(8), ch(0)];
+    }
+  }
+  const p = parseInt(st[st.length-1][1].slice(1), 16); return [(p>>16)&255, (p>>8)&255, p&255];
+}
+function buildLUT(pal, dbMin, dbStep, lo, hi){
+  const lut = new Uint32Array(256);
+  for (let v = 0; v < 256; v++){
+    const db = dbMin + v * dbStep, t = clamp((db - lo) / (hi - lo || 1), 0, 1);
+    const [r, g, b] = palColor(pal, t);
+    lut[v] = (255 << 24) | (b << 16) | (g << 8) | r;
+  }
+  return lut;
+}
+
+// ---------------------------------------------------------------- cascata principal
+class Scope {
+  constructor(){
+    this.spec = $('spec'); this.wf = $('wf'); this.ov = $('wfov'); this.sc = $('scale');
+    this.hist = []; this.n = 2048; this.avg = null; this.dbMin = -140; this.dbStep = 130/255;
+    this.lut = null; this.hover = null; this.full = false;
+    this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(this.wf);
+    this.resize();
+  }
+  resize(){
+    const d = window.devicePixelRatio || 1;
+    for (const c of [this.spec, this.wf, this.ov, this.sc]){ c.width = Math.max(1, Math.round(c.clientWidth*d)); c.height = Math.max(1, Math.round(c.clientHeight*d)); }
+    this.d = d; this.W = this.wf.width; this.H = this.wf.height;
+    this.remap(); this.redrawAll(); this.drawSpectrum(); this.drawOverlay(); this.drawScale();
+  }
+  view(){ const span = S.fs / S.zoom; return [S.vc - span/2, S.vc + span/2]; }
+  xOf(f){ const [a, b] = this.view(); return (f - a) / (b - a) * this.W; }
+  fOf(xCss){ const [a, b] = this.view(); return a + (xCss * this.d) / this.W * (b - a); }
+  clampView(){
+    const span = S.fs / S.zoom, lo = S.center - S.fs/2 + span/2, hi = S.center + S.fs/2 - span/2;
+    S.vc = span >= S.fs ? S.center : clamp(S.vc, lo, hi);
+  }
+  remap(){
+    this.clampView();
+    const W = this.W, n = this.n, bw = S.fs / n, [a, b] = this.view(), px = (b - a) / W;
+    this.b0 = new Int32Array(W); this.b1 = new Int32Array(W);
+    for (let x = 0; x < W; x++){
+      const fa = a + x*px, fb = fa + px;
+      let i0 = Math.round((fa - S.center)/bw + n/2), i1 = Math.round((fb - S.center)/bw + n/2) - 1;
+      if (i1 < i0) i1 = i0;
+      if (i1 < 0 || i0 >= n){ this.b0[x] = -1; this.b1[x] = -1; continue; }
+      this.b0[x] = clamp(i0, 0, n-1); this.b1[x] = clamp(i1, 0, n-1);
+    }
+  }
+  setLUT(){ this.lut = buildLUT(S.pal, this.dbMin, this.dbStep, S.wfMin, S.wfMax); }
+  clear(){ this.hist = []; this.avg = null; const c = this.wf.getContext('2d'); c.fillStyle = '#030506'; c.fillRect(0, 0, this.W, this.H); this.drawSpectrum(); }
+  rowPixels(u8, out, off){
+    const W = this.W, b0 = this.b0, b1 = this.b1, lut = this.lut;
+    for (let x = 0; x < W; x++){
+      const i0 = b0[x]; if (i0 < 0){ out[off + x] = 0xff060403; continue; }
+      let m = u8[i0]; for (let i = i0 + 1; i <= b1[x]; i++) if (u8[i] > m) m = u8[i];
+      out[off + x] = lut[m];
+    }
+  }
+  push(u8, center, dbMin, dbStep){
+    if (u8.length !== this.n || Math.abs(center - S.center) > 1){
+      this.n = u8.length; if (Math.abs(center - S.center) > 1){ S.center = center; S.vc = center; updateWindowInfo(); }
+      this.hist = []; this.avg = null; this.remap(); this.clear(); this.drawScale(); this.drawOverlay();
+    }
+    if (dbMin !== this.dbMin || dbStep !== this.dbStep || !this.lut){ this.dbMin = dbMin; this.dbStep = dbStep; this.setLUT(); }
+    this.hist.unshift(u8); if (this.hist.length > 1600) this.hist.length = 1600;
+    if (!this.avg || this.avg.length !== u8.length){ this.avg = new Float32Array(u8.length); for (let i = 0; i < u8.length; i++) this.avg[i] = dbMin + u8[i]*dbStep; }
+    else for (let i = 0; i < u8.length; i++) this.avg[i] = this.avg[i]*0.55 + (dbMin + u8[i]*dbStep)*0.45;
+    if (S.auto) this.autoRange(u8);
+    const ctx = this.wf.getContext('2d');
+    ctx.drawImage(this.wf, 0, 0, this.W, this.H - 1, 0, 1, this.W, this.H - 1);
+    const img = ctx.createImageData(this.W, 1); this.rowPixels(u8, new Uint32Array(img.data.buffer), 0);
+    ctx.putImageData(img, 0, 0);
+    this.drawSpectrum();
+  }
+  autoRange(u8){
+    const a = Array.from(u8).sort((x, y) => x - y);
+    const fl = this.dbMin + a[Math.floor(a.length*0.25)]*this.dbStep, pk = this.dbMin + a[Math.floor(a.length*0.998)]*this.dbStep;
+    const lo = Math.round(fl - 5), hi = Math.round(Math.max(fl + 30, Math.min(pk + 4, fl + 70)));
+    if (Math.abs(lo - S.wfMin) >= 2 || Math.abs(hi - S.wfMax) >= 2){
+      S.wfMin = Math.round(S.wfMin*0.7 + lo*0.3); S.wfMax = Math.round(S.wfMax*0.7 + hi*0.3);
+      syncWfSliders(); this.setLUT();
+    }
+  }
+  redrawAll(){
+    const ctx = this.wf.getContext('2d'); ctx.fillStyle = '#030506'; ctx.fillRect(0, 0, this.W, this.H);
+    if (!this.hist.length || !this.lut) return;
+    const rows = Math.min(this.hist.length, this.H), img = ctx.createImageData(this.W, rows), px = new Uint32Array(img.data.buffer);
+    for (let y = 0; y < rows; y++) this.rowPixels(this.hist[y], px, y*this.W);
+    ctx.putImageData(img, 0, 0);
+  }
+  drawSpectrum(){
+    const c = this.spec, ctx = c.getContext('2d'), W = c.width, H = c.height, d = this.d;
+    ctx.fillStyle = '#030506'; ctx.fillRect(0, 0, W, H);
+    const lo = S.wfMin - 10, hi = S.wfMax + 15, yOf = db => H - (db - lo) / (hi - lo) * H;
+    ctx.font = (10*d) + 'px ' + getComputedStyle(document.body).fontFamily; ctx.textBaseline = 'middle';
+    const gstep = (hi - lo) > 80 ? 20 : 10;
+    for (let g = Math.ceil(lo / gstep)*gstep; g <= hi; g += gstep){
+      const y = Math.round(yOf(g)) + 0.5; ctx.strokeStyle = '#1d2a30'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      if (y > 12*d){ ctx.fillStyle = '#4f6369'; ctx.fillText(g + ' dB', 4*d, y - 6*d); }
+    }
+    // faixa de passagem
+    const [pl, ph] = passband(S.mode, S.bw[S.mode]);
+    const xa = this.xOf(S.freq + pl), xb = this.xOf(S.freq + ph), xf = this.xOf(S.freq);
+    ctx.fillStyle = '#ffb34722'; ctx.fillRect(xa, 0, Math.max(1, xb - xa), H);
+    if (this.avg && this.b0){
+      const av = this.avg, W2 = this.W;
+      ctx.beginPath(); let first = true;
+      for (let x = 0; x < W2; x++){
+        const i0 = this.b0[x]; if (i0 < 0) continue;
+        let m = av[i0]; for (let i = i0 + 1; i <= this.b1[x]; i++) if (av[i] > m) m = av[i];
+        const y = clamp(yOf(m), 0, H);
+        if (first){ ctx.moveTo(x, y); first = false; } else ctx.lineTo(x, y);
+      }
+      ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath();
+      const gr = ctx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#43d17a66'); gr.addColorStop(1, '#43d17a05');
+      ctx.fillStyle = gr; ctx.fill();
+      ctx.strokeStyle = '#7dffb0'; ctx.lineWidth = d; ctx.stroke();
+    }
+    ctx.strokeStyle = '#ffb347'; ctx.lineWidth = d; ctx.beginPath(); ctx.moveTo(xf, 0); ctx.lineTo(xf, H); ctx.stroke();
+    ctx.fillStyle = '#ffb347'; ctx.textBaseline = 'top'; ctx.textAlign = xf > W - 140*d ? 'right' : 'left';
+    ctx.fillText(' ' + kHz(S.freq) + ' kHz ' + MODES[S.mode].name + ' ', xf, 4*d); ctx.textAlign = 'left';
+  }
+  drawOverlay(){
+    const c = this.ov, ctx = c.getContext('2d'), W = c.width, H = c.height, d = this.d;
+    ctx.clearRect(0, 0, W, H);
+    const [pl, ph] = passband(S.mode, S.bw[S.mode]);
+    const xa = this.xOf(S.freq + pl), xb = this.xOf(S.freq + ph), xf = this.xOf(S.freq);
+    ctx.fillStyle = '#ffb34714'; ctx.fillRect(xa, 0, Math.max(1, xb - xa), H);
+    ctx.strokeStyle = '#ffb34799'; ctx.lineWidth = d; ctx.setLineDash([4*d, 4*d]);
+    ctx.beginPath(); ctx.moveTo(xa, 0); ctx.lineTo(xa, H); ctx.moveTo(xb, 0); ctx.lineTo(xb, H); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = '#ffb347'; ctx.beginPath(); ctx.moveTo(xf, 0); ctx.lineTo(xf, 10*d); ctx.stroke();
+    for (const u of S.users){
+      if (u[0] === S.myId || u[1] == null) continue;
+      const x = this.xOf(u[1]); if (x < 0 || x > W) continue;
+      ctx.fillStyle = '#58d3e8'; ctx.beginPath(); ctx.moveTo(x - 5*d, 0); ctx.lineTo(x + 5*d, 0); ctx.lineTo(x, 8*d); ctx.closePath(); ctx.fill();
+    }
+    if (this.hover != null){
+      const x = this.xOf(this.hover);
+      ctx.strokeStyle = '#cfdbd966'; ctx.setLineDash([2*d, 3*d]); ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); ctx.setLineDash([]);
+      const t = kHz(this.hover, 1) + ' kHz';
+      ctx.font = (11*d) + 'px ' + getComputedStyle(document.body).fontFamily; const tw = ctx.measureText(t).width + 10*d;
+      const tx = x + 8*d + tw > W ? x - 8*d - tw : x + 8*d;
+      ctx.fillStyle = '#05080add'; ctx.fillRect(tx, 14*d, tw, 18*d); ctx.fillStyle = '#cfdbd9'; ctx.textBaseline = 'middle'; ctx.fillText(t, tx + 5*d, 23*d);
+    }
+  }
+  drawScale(){
+    const c = this.sc, ctx = c.getContext('2d'), W = c.width, H = c.height, d = this.d, [a, b] = this.view();
+    ctx.fillStyle = '#070a0c'; ctx.fillRect(0, 0, W, H);
+    const span = b - a, target = span / (W / (110*d));
+    const nice = [100,200,500,1e3,2e3,5e3,1e4,2e4,5e4,1e5,2e5,5e5,1e6];
+    let maj = nice.find(v => v >= target) || 1e6; const min = maj / 5;
+    ctx.font = (10.5*d) + 'px ' + getComputedStyle(document.body).fontFamily; ctx.textBaseline = 'top'; ctx.textAlign = 'center';
+    for (let f = Math.ceil(a / min)*min; f <= b; f += min){
+      const x = Math.round(this.xOf(f)) + 0.5, isM = Math.abs(f / maj - Math.round(f / maj)) < 1e-6;
+      ctx.strokeStyle = isM ? '#73878c' : '#2b3d45'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, (isM ? 7 : 4)*d); ctx.stroke();
+      if (isM){ ctx.fillStyle = '#9fb1b5'; ctx.fillText(maj >= 1e5 ? MHz(f, maj >= 1e6 ? 1 : 2) : maj >= 1e3 ? MHz(f, 3) : kHz(f, 1), x, 9*d); }
+    }
+    // plano de faixas
+    const y0 = 26*d, bh = 14*d;
+    for (const [fa, fb, t, nm] of BANDPLAN){
+      if (fb < a || fa > b) continue;
+      const xa = Math.max(0, this.xOf(fa)), xb = Math.min(W, this.xOf(fb));
+      const col = SVC[t].c;
+      ctx.fillStyle = col + '33'; ctx.fillRect(xa, y0, xb - xa, bh);
+      ctx.fillStyle = col; ctx.fillRect(xa, y0, xb - xa, 2*d);
+      if (xb - xa > 34*d && nm){ ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(nm, (xa + xb)/2, y0 + 3*d); }
+    }
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffb347';
+    for (const f of (S.onAir || [])){ if (f < a || f > b) continue; const x = Math.round(this.xOf(f)); ctx.fillRect(x, y0 - 5*d, Math.max(1, d), 5*d); }
+    for (const bm of S.bookmarks){
+      if (bm.freq < a || bm.freq > b) continue;
+      const x = this.xOf(bm.freq); ctx.fillStyle = '#58d3e8'; ctx.beginPath(); ctx.moveTo(x - 4*d, H); ctx.lineTo(x + 4*d, H); ctx.lineTo(x, H - 6*d); ctx.closePath(); ctx.fill();
+    }
+  }
+}
+
+// ---------------------------------------------------------------- vista do canal (±8 kHz)
+class ChannelView {
+  constructor(){
+    this.sp = $('chspec'); this.wf = $('chwf'); this.n = 512; this.fft = makeFFT(512);
+    this.re = new Float64Array(512); this.im = new Float64Array(512); this.buf = new Float32Array(1024); this.fill = 0;
+    this.acc = new Float64Array(512); this.cnt = 0; this.win = new Float64Array(512);
+    for (let i = 0; i < 512; i++) this.win[i] = 0.5 - 0.5*Math.cos(2*Math.PI*i/511);
+    this.lo = -110; this.hi = -50; this.last = null; this.center = 0; this.real = false; this.rate = 16000;
+    new ResizeObserver(() => this.resize()).observe(this.wf); this.resize();
+  }
+  resize(){ const d = window.devicePixelRatio || 1; this.d = d; for (const c of [this.sp, this.wf]){ c.width = Math.max(1, Math.round(c.clientWidth*d)); c.height = Math.max(1, Math.round(c.clientHeight*d)); } }
+  setReal(real){
+    if (real === this.real) return; this.real = real; this.fill = 0; this.acc.fill(0); this.cnt = 0;
+    $('chv-title').textContent = real ? 'áudio WFM 0 a 16 kHz' : 'canal ±8 kHz';
+    $('chv-help').textContent = real ? 'demodulado na estação' : 'meio: ajuste fino; bordas: largura';
+  }
+  push(iq, f){
+    this.setReal(false); this.center = f; this.rate = S.chRate; const n = iq.length >> 1;
+    for (let i = 0; i < n; i++){
+      this.buf[2*this.fill] = iq[2*i]; this.buf[2*this.fill + 1] = iq[2*i + 1];
+      if (++this.fill === 512){ this.fill = 0; this.compute(); }
+    }
+  }
+  pushAudio(a, rate){
+    this.setReal(true); this.rate = rate;
+    for (let i = 0; i < a.length; i++){
+      this.buf[2*this.fill] = a[i]; this.buf[2*this.fill + 1] = 0;
+      if (++this.fill === 512){ this.fill = 0; this.compute(); }
+    }
+  }
+  compute(){
+    const re = this.re, im = this.im;
+    for (let i = 0; i < 512; i++){ re[i] = this.buf[2*i]*this.win[i]; im[i] = this.buf[2*i + 1]*this.win[i]; }
+    this.fft(re, im, false);
+    for (let i = 0; i < 512; i++) this.acc[i] += re[i]*re[i] + im[i]*im[i];
+    if (++this.cnt < (this.real ? 4 : 2)) return;
+    const db = new Float32Array(512), norm = 1 / (this.cnt * 65536);
+    if (this.real){ for (let i = 0; i < 512; i++){ const k = i >> 1; db[i] = 10*Math.log10(this.acc[k]*norm + 1e-20); } }
+    else for (let i = 0; i < 512; i++){ const k = (i + 256) & 511; db[i] = 10*Math.log10(this.acc[k]*norm + 1e-20); }
+    this.acc.fill(0); this.cnt = 0;
+    const srt = Array.from(db).sort((a, b) => a - b), fl = srt[Math.floor(512*0.3)];
+    this.lo = this.lo*0.9 + (fl - 6)*0.1; this.hi = this.lo + 55;
+    this.last = db; this.draw(db);
+  }
+  xOf(df){ return (df / S.chRate + 0.5) * this.sp.width; }
+  drawSpec(db){
+    const d = this.d, W = this.sp.width, H = this.sp.height, ctx = this.sp.getContext('2d'), real = this.real;
+    ctx.fillStyle = '#030506'; ctx.fillRect(0, 0, W, H);
+    const off = S.freq - this.center, [pl, ph] = passband(S.mode, S.bw[S.mode]);
+    if (!real){ const xa = this.xOf(off + pl), xb = this.xOf(off + ph); ctx.fillStyle = '#ffb34722'; ctx.fillRect(xa, 0, xb - xa, H); }
+    ctx.beginPath();
+    for (let x = 0; x < W; x++){ const i = Math.floor(x / W * 512), y = H - clamp((db[i] - this.lo)/(this.hi - this.lo), 0, 1)*H; if (x) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+    ctx.strokeStyle = '#7dffb0'; ctx.lineWidth = d; ctx.stroke();
+    if (!real){ const xf = this.xOf(off); ctx.strokeStyle = '#ffb347'; ctx.beginPath(); ctx.moveTo(xf, 0); ctx.lineTo(xf, H); ctx.stroke(); }
+    ctx.fillStyle = '#4f6369'; ctx.font = (9.5*d) + 'px ' + getComputedStyle(document.body).fontFamily; ctx.textBaseline = 'top';
+    ctx.fillText(real ? '0' : '-8 kHz', 3*d, 2*d); ctx.textAlign = 'right'; ctx.fillText(real ? (this.rate/2000) + ' kHz' : '+8 kHz', W - 3*d, 2*d); ctx.textAlign = 'left';
+  }
+  draw(db){
+    this.drawSpec(db);
+    const d = this.d, W = this.sp.width, real = this.real, off = S.freq - this.center, [pl, ph] = passband(S.mode, S.bw[S.mode]);
+    const w = this.wf, wc = w.getContext('2d'), WW = w.width, HH = w.height;
+    wc.drawImage(w, 0, 0, WW, HH - 1, 0, 1, WW, HH - 1);
+    const img = wc.createImageData(WW, 1), px = new Uint32Array(img.data.buffer);
+    for (let x = 0; x < WW; x++){
+      const i = Math.floor(x / WW * 512), t = clamp((db[i] - this.lo)/(this.hi - this.lo), 0, 1), [r, g, b] = palColor(S.pal, t);
+      px[x] = (255 << 24) | (b << 16) | (g << 8) | r;
+    }
+    if (!real){
+      const pa = Math.round(this.xOf(off + pl) / W * WW), pb = Math.round(this.xOf(off + ph) / W * WW);
+      if (pa >= 0 && pa < WW) px[pa] = 0xff47b3ff; if (pb >= 0 && pb < WW) px[pb] = 0xff47b3ff;
+    }
+    wc.putImageData(img, 0, 0);
+  }
+}
+
+// ---------------------------------------------------------------- demodulador (roda a 16 kHz no navegador)
+class Demod {
+  constructor(fs){
+    this.fs = fs; this.NT = 255; this.hr = new Float32Array(this.NT); this.hi = new Float32Array(this.NT);
+    this.br = new Float32Array(2*this.NT); this.bi = new Float32Array(2*this.NT); this.pos = 0;
+    this.mode = 'lsb'; this.bw = 2700; this.shift = 0; this.shPh = 0; this.cwPh = 0;
+    this.env = 1e-4; this.hang = 0; this.dc = 0; this.pI = 1; this.pQ = 0; this.lp = 0; this.power = -200; this.sqlOpen = true;
+    this.design();
+  }
+  setRate(fs){ if (fs !== this.fs){ this.fs = fs; this.design(); } }
+  set(mode, bw){ if (mode !== this.mode){ this.env = 1e-4; this.dc = 0; } this.mode = mode; this.bw = bw; this.design(); }
+  design(){
+    const [lo, hi] = passband(this.mode, this.bw), fc = (lo + hi)/2, half = (hi - lo)/2, N = this.NT, M = N - 1, wc = half / this.fs;
+    const h = new Float64Array(N); let s = 0;
+    for (let n = 0; n < N; n++){
+      const m = n - M/2, sinc = m === 0 ? 2*wc : Math.sin(2*Math.PI*wc*m)/(Math.PI*m);
+      h[n] = sinc * (0.42 - 0.5*Math.cos(2*Math.PI*n/M) + 0.08*Math.cos(4*Math.PI*n/M)); s += h[n];
+    }
+    for (let n = 0; n < N; n++){ const m = n - M/2, ph = -2*Math.PI*fc*m/this.fs; this.hr[n] = h[n]/s*Math.cos(ph); this.hi[n] = h[n]/s*Math.sin(ph); }
+    const tau = this.mode === 'cw' ? 0.25 : this.mode === 'am' ? 0.3 : 0.5;
+    this.att = 1 - Math.exp(-1/(0.002*this.fs)); this.dec = Math.exp(-1/(tau*this.fs)); this.hangN = Math.round((this.mode === 'am' ? 0 : 0.3)*this.fs);
+  }
+  process(iq){
+    const n = iq.length >> 1, N = this.NT, hr = this.hr, hi = this.hi, br = this.br, bi = this.bi, out = new Float32Array(n);
+    let pos = this.pos, pw = 0, sp = this.shPh, cp = this.cwPh;
+    const dsh = -2*Math.PI*this.shift/this.fs, dcw = 2*Math.PI*S.pitch/this.fs, mode = this.mode;
+    const agc = S.agc, mg = Math.pow(10, S.mgain/20), target = 0.25;
+    for (let i = 0; i < n; i++){
+      let xr = iq[2*i], xi = iq[2*i + 1];
+      if (dsh !== 0){ const c = Math.cos(sp), s = Math.sin(sp), t = xr*c - xi*s; xi = xr*s + xi*c; xr = t; sp += dsh; }
+      br[pos] = xr; br[pos + N] = xr; bi[pos] = xi; bi[pos + N] = xi;
+      if (++pos === N) pos = 0;
+      let yr = 0, yi = 0;
+      for (let k = 0, j = pos; k < N; k++, j++){ const a = br[j], b = bi[j], c = hr[k], d = hi[k]; yr += a*c - b*d; yi += a*d + b*c; }
+      pw += yr*yr + yi*yi;
+      let a;
+      if (mode === 'am'){
+        const v = Math.sqrt(yr*yr + yi*yi); this.dc += (v - this.dc)*0.0008;
+        a = agc ? (v - this.dc) / Math.max(this.dc, 1e-7) * 0.45 : (v - this.dc)*mg;
+      } else if (mode === 'nfm'){
+        const re = yr*this.pI + yi*this.pQ, im = yi*this.pI - yr*this.pQ; this.pI = yr; this.pQ = yi;
+        this.lp += (Math.atan2(im, re) - this.lp)*0.6; a = this.lp*0.5;
+      } else {
+        if (mode === 'cw'){ a = yr*Math.cos(cp) - yi*Math.sin(cp); cp += dcw; } else a = yr;
+        const av = Math.abs(a);
+        if (av > this.env){ this.env += (av - this.env)*this.att; this.hang = this.hangN; }
+        else if (this.hang > 0) this.hang--; else this.env *= this.dec;
+        a *= agc ? Math.min(target / Math.max(this.env, 1e-7), 3e5) : mg;
+      }
+      out[i] = a;
+    }
+    this.pos = pos; this.shPh = sp % (2*Math.PI); this.cwPh = cp % (2*Math.PI);
+    this.power = 10*Math.log10(pw / Math.max(1, n) + 1e-20);
+    if (S.sql > -160){ const th = S.sql + (this.sqlOpen ? -2 : 2); this.sqlOpen = this.power > th; if (!this.sqlOpen) out.fill(0); }
+    else this.sqlOpen = true;
+    return out;
+  }
+}
+
+// ---------------------------------------------------------------- saída de áudio (AudioWorklet com reamostragem adaptativa)
+const WORKLET_SRC = `
+class SdrOut extends AudioWorkletProcessor {
+  constructor(){ super(); this.N = 1 << 16; this.m = this.N - 1; this.b = new Float32Array(this.N); this.w = 0; this.r = 0;
+    this.inRate = 16000; this.target = 0.3; this.pre = true; this.adj = 0; this.k = 0; this.under = 0;
+    this.port.onmessage = e => { const d = e.data;
+      if (d instanceof Float32Array){ for (let i = 0; i < d.length; i++){ this.b[this.w & this.m] = d[i]; this.w++; } if (this.w - this.r > this.N - 2048) this.r = this.w - this.target*this.inRate; }
+      else if (d && d.t === 'rate'){ this.inRate = d.v; this.w = 0; this.r = 0; this.pre = true; }
+      else if (d && d.t === 'flush'){ this.r = this.w; this.pre = true; } }; }
+  process(inp, outp){
+    const o = outp[0], c0 = o[0], n = c0.length, tgt = this.target*this.inRate; let fill = this.w - this.r;
+    if (this.pre){ if (fill >= tgt) this.pre = false; else { for (const c of o) c.fill(0); return true; } }
+    if (fill > tgt*3){ this.r = this.w - tgt; fill = tgt; }
+    this.adj = this.adj*0.995 + clampx((fill - tgt)/tgt, -1, 1)*0.01*0.005;
+    const step = this.inRate/sampleRate*(1 + this.adj), b = this.b, m = this.m;
+    for (let i = 0; i < n; i++){
+      if (this.w - this.r < 4){ this.pre = true; this.under++; for (let j = i; j < n; j++) c0[j] = 0; break; }
+      const i0 = Math.floor(this.r), f = this.r - i0, y0 = b[(i0 - 1) & m], y1 = b[i0 & m], y2 = b[(i0 + 1) & m], y3 = b[(i0 + 2) & m];
+      const c1 = 0.5*(y2 - y0), c2 = y0 - 2.5*y1 + 2*y2 - 0.5*y3, c3 = 0.5*(y3 - y0) + 1.5*(y1 - y2);
+      c0[i] = ((c3*f + c2)*f + c1)*f + y1; this.r += step;
+    }
+    for (let c = 1; c < o.length; c++) o[c].set(c0);
+    if (++this.k >= 100){ this.k = 0; this.port.postMessage({fill: (this.w - this.r)/this.inRate, under: this.under}); }
+    return true;
+  }
+}
+function clampx(v, a, b){ return v < a ? a : v > b ? b : v; }
+registerProcessor('sdr-out', SdrOut);`;
+const AUDIO = {
+  ctx:null, node:null, running:false, fill:0, under:0, rate:16000,
+  async start(){
+    if (this.running) return;
+    try { this.ctx = new AudioContext({sampleRate:48000, latencyHint:'playback'}); }
+    catch (e) { this.ctx = new AudioContext(); }
+    const url = URL.createObjectURL(new Blob([WORKLET_SRC], {type:'application/javascript'}));
+    await this.ctx.audioWorklet.addModule(url);
+    this.node = new AudioWorkletNode(this.ctx, 'sdr-out', {outputChannelCount:[2]});
+    this.node.port.onmessage = e => { this.fill = e.data.fill; this.under = e.data.under; };
+    this.node.connect(this.ctx.destination);
+    await this.ctx.resume();
+    this.node.port.postMessage({t:'rate', v:this.rate});
+    this.running = true; setLed('audio', 'ok');
+  },
+  push(a){ if (this.running) this.node.port.postMessage(a, [a.buffer]); },
+  setRate(v){ if (v === this.rate) return; this.rate = v; if (this.running) this.node.port.postMessage({t:'rate', v}); },
+  flush(){ if (this.running) this.node.port.postMessage({t:'flush'}); },
+};
+
+// ---------------------------------------------------------------- gravador WAV
+const REC = {
+  on:false, kind:'audio', chunks:[], n:0, t0:0, f:0, mode:'',
+  start(){
+    this.kind = $('rec-kind').value;
+    if (this.kind === 'iq' && S.mode === 'wfm'){ toast('no WFM só dá para gravar o áudio (o IQ largo fica na estação)', 'w'); return; }
+    this.on = true; this.chunks = []; this.n = 0; this.t0 = Date.now(); this.f = S.freq; this.mode = S.mode;
+    this.rate = S.mode === 'wfm' ? S.wfmRate : S.chRate;
+    $('btn-rec').classList.add('on'); $('btn-rec').textContent = '■ PARAR'; setLed('rec', 'rec');
+  },
+  push(a, rate){ if (!this.on) return; if (rate && rate !== this.rate){ this.stop(); return; } this.chunks.push(a.slice()); this.n += a.length; if (this.n > S.chRate*60*30*(this.kind === 'iq' ? 2 : 1)) { toast('a gravação para sozinha em 30 min', 'w'); this.stop(); } },
+  stop(){
+    if (!this.on) return; this.on = false; $('btn-rec').classList.remove('on'); $('btn-rec').textContent = '● GRAVAR'; setLed('rec', '');
+    const ch = this.kind === 'iq' ? 2 : 1, total = this.n, rate = Math.round(this.rate);
+    if (!total){ $('rec-txt').textContent = ''; return; }
+    let peak = 1e-9; for (const c of this.chunks) for (let i = 0; i < c.length; i++){ const v = Math.abs(c[i]); if (v > peak) peak = v; }
+    const g = this.kind === 'iq' ? 0.9/peak : 1, buf = new ArrayBuffer(44 + total*2), dv = new DataView(buf);
+    const wr = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+    wr(0, 'RIFF'); dv.setUint32(4, 36 + total*2, true); wr(8, 'WAVE'); wr(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true);
+    dv.setUint16(22, ch, true); dv.setUint32(24, rate, true); dv.setUint32(28, rate*ch*2, true); dv.setUint16(32, ch*2, true); dv.setUint16(34, 16, true);
+    wr(36, 'data'); dv.setUint32(40, total*2, true);
+    let o = 44; for (const c of this.chunks) for (let i = 0; i < c.length; i++){ dv.setInt16(o, clamp(Math.round(c[i]*g*32767), -32768, 32767), true); o += 2; }
+    const ts = new Date(this.t0).toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+    const name = 'ifsc-sdr_' + (this.f/1e3).toFixed(2) + 'kHz_' + this.mode.toUpperCase() + (this.kind === 'iq' ? '_IQ' : '') + '_' + ts + '.wav';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf], {type:'audio/wav'})); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    $('rec-txt').textContent = 'salvo: ' + name; this.chunks = [];
+  },
+};
+
+// ---------------------------------------------------------------- fonte 1: estação remota (WebSocket)
+class RemoteSource {
+  constructor(url, h){ this.url = url; this.h = h; this.ws = null; this.closed = false; this.fails = 0; this.lastTune = 0; this.tuneTimer = null; this.pingT = null; }
+  async start(){ this.connect(); }
+  connect(){
+    if (this.closed) return;
+    setLed('link', 'wait'); this.h.state('conectando a ' + this.url);
+    let ws; try { ws = new WebSocket(this.url); } catch (e) { this.h.offline('endereço inválido: ' + e.message); return; }
+    ws.binaryType = 'arraybuffer'; this.ws = ws;
+    ws.onopen = () => { this.fails = 0; setLed('link', 'ok'); this.h.state('conectado'); this.pingT = setInterval(() => this.send({t:'ping', c:performance.now()}), 5000); };
+    ws.onmessage = e => {
+      S.bytes += typeof e.data === 'string' ? e.data.length : e.data.byteLength;
+      if (typeof e.data === 'string'){ let j; try { j = JSON.parse(e.data); } catch (x) { return; } if (j.t === 'pong'){ S.rtt = performance.now() - j.c; return; } if (j.t === 'full') this.full = true; this.h.json(j); return; }
+      const b = e.data, dv = new DataView(b), type = dv.getUint8(0);
+      if (type === 1){ const n = dv.getUint16(2, true), c = dv.getFloat64(8, true), mn = dv.getFloat32(16, true), st = dv.getFloat32(20, true); this.h.fft(new Uint8Array(b, 24, n), c, mn, st); }
+      else if (type === 2){
+        const fmt = dv.getUint8(1), n = dv.getUint16(2, true), f = dv.getFloat64(8, true), sc = dv.getFloat32(16, true), out = new Float32Array(2*n);
+        const src = fmt === 1 ? new Int8Array(b, 24, 2*n) : new Int16Array(b, 24, 2*n);
+        for (let i = 0; i < 2*n; i++) out[i] = src[i]*sc;
+        this.h.iq(out, f);
+      }
+      else if (type === 3){
+        const n = dv.getUint16(2, true), f = dv.getFloat64(8, true), sc = dv.getFloat32(16, true), pw = dv.getFloat32(20, true);
+        const src = new Int16Array(b, 24, n), out = new Float32Array(n); for (let i = 0; i < n; i++) out[i] = src[i]*sc;
+        this.h.audio(out, f, pw, S.wfmRate);
+      }
+    };
+    ws.onclose = () => {
+      clearInterval(this.pingT); if (this.ws !== ws) return; this.ws = null;
+      if (this.closed) return;
+      setLed('link', 'bad'); setLed('sdr', ''); this.fails++;
+      const wait = this.full ? 30000 : Math.min(30000, 2000*Math.pow(2, Math.min(this.fails, 4)));
+      this.full = false;
+      if (this.fails >= 2) this.h.offline('sem resposta de ' + this.url + '. Nova tentativa em ' + Math.round(wait/1000) + ' s.');
+      this.timer = setTimeout(() => this.connect(), wait);
+    };
+  }
+  send(o){ if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(o)); }
+  tune(f, m){
+    const now = performance.now(); clearTimeout(this.tuneTimer);
+    if (now - this.lastTune > 60){ this.lastTune = now; this.send({t:'tune', f, m}); }
+    else this.tuneTimer = setTimeout(() => { this.lastTune = performance.now(); this.send({t:'tune', f:S.freq, m:S.mode}); }, 70);
+  }
+  preset(id, f){ const o = {t:'preset', id}; if (f != null) o.f = f; this.send(o); }
+  jump(c, f){ this.send({t:'center', f:c, tune:f}); }
+  stop(){ this.closed = true; clearTimeout(this.timer); clearTimeout(this.tuneTimer); clearInterval(this.pingT); if (this.ws){ const w = this.ws; this.ws = null; w.close(); } }
+}
+
+// ---------------------------------------------------------------- fonte 2: demonstração (sinais simulados no navegador)
+const MORSE = {A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..',0:'-----',1:'.----',2:'..---',3:'...--',4:'....-',5:'.....',6:'-....',7:'--...',8:'---..',9:'----.','/':'-..-.'};
+function morseTiming(text, wpm){
+  const dot = 1.2 / wpm, on = []; let t = 0;
+  for (const w of text.toUpperCase().split(/\s+/)){ for (const ch of w){ for (const s of (MORSE[ch] || '')){ const d = s === '.' ? dot : 3*dot; on.push([t, t + d]); t += d + dot; } t += 2*dot; } t += 4*dot; }
+  return {on, T: t + 10*dot};
+}
+const DEMO_STATIONS = [
+  ['am',570e3,.05,[262,330,392,523]],['am',740e3,.08,[294,370,440,587]],['am',920e3,.04,[220,277,330]],['am',1170e3,.06,[349,440,523]],['am',1400e3,.02,[392,494,587]],
+  ['am',3330e3,.01],['cw',3560e3,.004,'CQ CQ DE PU4MAY PU4MAY K',16],['lsb',3750e3,.006],['am',3940e3,.008],['am',4885e3,.01,[330,415,494]],['am',5940e3,.02],
+  ['am',6010e3,.015,[440,554,659]],['am',6180e3,.03,[392,494,587,784]],['cw',7030e3,.006,'VVV DE PU4MAY IFSC SDR TESTE',18],['lsb',7110e3,.01],['lsb',7160e3,.004],
+  ['am',7205e3,.02],['am',7300e3,.03],['am',7350e3,.015,[294,349,440]],['am',9505e3,.02],['am',9580e3,.03,[262,330,392]],['am',9650e3,.015],['am',9735e3,.02,[370,466,554]],
+  ['wwv',10000e3,.01],['cw',10110e3,.003,'IFSC SDR 30M',22],['am',11700e3,.015],['am',11780e3,.03,[330,392,494,659]],['am',11900e3,.02],['am',12000e3,.01],
+  ['am',13700e3,.02],['cw',14020e3,.005,'CQ TEST PU4MAY',24],['usb',14200e3,.01],['usb',14250e3,.005],['wwv',15000e3,.008],['am',15400e3,.02],['am',15550e3,.01],
+  ['am',17700e3,.015],['cw',18100e3,.003,'DE PU4MAY',15],['usb',18140e3,.004],['cw',21050e3,.004,'CQ 15M DE PU4MAY',20],['usb',21300e3,.006],['am',21600e3,.01],
+  ['cw',28050e3,.003,'PU4MAY BEACON',12],['usb',28400e3,.005],['nfm',29600e3,.01],
+  ['psk',7071e3,.004,'CQ CQ DE PU4MAY PU4MAY IFSC SDR PSK31 TESTE PSE K '],['rtty',7045e3,.005,'RYRYRY CQ CQ DE PU4MAY PU4MAY IFSC SDR RTTY 73 K'],
+  ['psk',14071e3,.005,'CQ CQ CQ DE PU4MAY PU4MAY SAO JOSE SC PSE K '],['rtty',14085e3,.006,'RYRYRY CQ TEST DE PU4MAY PU4MAY 599 001 K'],
+  ['am',118700e3,.02,[440,554]],['am',120100e3,.015,[392,494]],['am',126900e3,.01,[330,415]],['nfm',145250e3,.02],['nfm',146700e3,.015],
+  ['nfm',156800e3,.02],['nfm',156300e3,.01],['cw',433920e3,.03,'EEEEE TTTTT EEEEE',60],['nfm',439100e3,.015],['nfm',435500e3,.006],
+].map(([k, f, a, p, w]) => {
+  const st = {k, f, a, fadeT: 9 + (Math.round(f/1e3) % 11), fadePh: (Math.round(f) % 997)/997*2*Math.PI, ph:0, ph2:[0,0,0,0]};
+  if (k === 'am') st.notes = Array.isArray(p) ? p : [262,330,392,523];
+  if (k === 'cw') Object.assign(st, morseTiming(p, w));
+  if (k === 'usb' || k === 'lsb') st.tones = [450, 800, 1250, 1900];
+  if (k === 'psk' || k === 'rtty') st.text = p;
+  return st;
+});
+// FM comercial simulada na DEMO (mesmas frequências da lista local)
+const DEMO_WFM = [[87.7,.02,[262,330,392]],[90.7,.06,[294,370,440]],[91.3,.05,[330,415,494]],[92.1,.04,[349,440,523]],[92.5,.03,[392,494,587]],
+  [93.1,.05,[440,554,659]],[97.7,.06,[262,392,523]],[98.3,.02,[294,440,587]],[100.9,.06,[330,494,659]],[101.7,.07,[349,523,698]],
+  [103.3,.05,[392,587,784]],[105.5,.04,[440,659,880]]].map(([f, a, n]) => ({f:f*1e6, a, notes:n, th:0}));
+// PSK31 e RTTY da DEMO: as tabelas ficam no decodificador, então a preparação é preguiçosa
+function demoDigi(s){
+  if (s.ready) return; s.ready = true;
+  if (s.k === 'psk'){
+    const b = psk31Bits(s.text); s.pb = new Uint8Array(b.length); s.pp = new Float32Array(b.length); let sg = 1;
+    for (let i = 0; i < b.length; i++){ s.pb[i] = +b[i]; s.pp[i] = sg; if (b[i] === '0') sg = -sg; }
+    s.pT = 0.032; s.pPer = b.length*0.032;
+  } else {
+    s.rs = []; s.rb = []; let t = 0;
+    for (const c of ita2Codes(s.text)){ const fr = [0]; for (let i = 0; i < 5; i++) fr.push((c >> i) & 1); fr.push(1, 1); for (let j = 0; j < 8; j++){ s.rs.push(t); s.rb.push(fr[j]); t += (j === 7 ? 0.5 : 1)/45.45; } }
+    s.rEnd = t; s.rPer = t + 1.5;
+  }
+}
+function demoPsk(s, t){ const on = ramp(t % 20, 0, 14, 0.05); if (on <= 0) return 0; const tm = t % s.pPer, i = Math.min(s.pb.length - 1, Math.floor(tm/s.pT)), fr = tm/s.pT - i; return on*(s.pb[i] ? s.pp[i] : s.pp[i]*Math.cos(Math.PI*fr)); }
+function demoRtty(s, t){ const tm = t % s.rPer; if (tm >= s.rEnd) return 1; let lo = 0, hi = s.rs.length - 1; while (lo < hi){ const m = (lo + hi + 1) >> 1; if (s.rs[m] <= tm) lo = m; else hi = m - 1; } return s.rb[lo]; }
+const ramp = (t, a, b, e) => clamp(Math.min((t - a)/e, (b - t)/e), 0, 1);
+function demoKey(st, t){ const tm = t % st.T; for (const [a, b] of st.on){ if (tm < a) return 0; if (tm < b) return ramp(tm, a, b, 0.005); } return 0; }
+function demoFade(st, t){ return 0.55 + 0.45*Math.sin(2*Math.PI*t/st.fadeT + st.fadePh); }
+function demoTalk(t){ return ramp(t % 12, 0, 8, 0.05) * Math.pow(Math.max(0, Math.sin(Math.PI*4.3*t)), 0.6) * (0.6 + 0.4*Math.sin(2*Math.PI*0.7*t)); }
+
+class DemoSource {
+  constructor(h){ this.h = h; this.fs = 2048000; this.ch = 16000; this.n = 2048; this.ns = 0; this.na = 0; this.mode = 'lsb'; this.timer = null; this.f = 7110000; this.center = 7150000; this.seed = 1; }
+  rnd(){ this.seed = (this.seed*1103515245 + 12345) & 0x7fffffff; return this.seed / 0x7fffffff; }
+  gauss(){ let u = this.rnd() || 1e-9, v = this.rnd(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+  async start(){
+    const p = DEFAULT_PRESETS.find(x => x.id === '40m'); this.center = p.center; this.f = p.freq;
+    this.h.json(localHello('demo', this.center, '40m'));
+    this.h.json({t:'tuned', f:this.f}); this.h.json({t:'src', ok:true, text:'demonstração: sinais simulados no navegador'});
+    this.t0 = performance.now(); this.lastFft = 0; setLed('link', 'ok');
+    this.timer = setInterval(() => this.tick(), 25);
+  }
+  stop(){ clearInterval(this.timer); }
+  tune(f, m){
+    this.f = f;
+    if (m && m !== this.mode){ this.mode = m; const el = (performance.now() - this.t0)/1000; this.ns = Math.floor(el*this.ch); this.na = Math.floor(el*32000); }
+  }
+  preset(id, f){ const p = S.presets.find(x => x.id === id); if (!p) return; this.setCenter(p.center, id); this.f = f != null ? f : p.freq; this.h.json({t:'tuned', f:this.f}); }
+  jump(c, f){ this.setCenter(c, ''); this.f = f; this.h.json({t:'tuned', f}); }
+  setCenter(c, id){ this.center = c; this.h.json({t:'center', center:c, preset:id, by:'local'}); }
+  tick(){
+    const now = performance.now(), el = (now - this.t0)/1000;
+    if (this.mode === 'wfm'){ const want = Math.floor(el*32000); if (want - this.na > 32000) this.na = want - 896; while (want - this.na >= 896) this.genAudio(896); }
+    else { const want = Math.floor(el*this.ch); if (want - this.ns > this.ch) this.ns = want - 448; while (want - this.ns >= 448) this.genIQ(448); }
+    if (now - this.lastFft >= 100){ this.lastFft = now; this.genFft(el); }
+  }
+  genAudio(n){
+    const out = new Float32Array(n); let best = null, bo = 1e12;
+    for (const w of DEMO_WFM){ const o = Math.abs(w.f - this.f); if (o < bo){ bo = o; best = w; } }
+    const q = best && bo < 90e3 ? 1 - bo/90e3 : 0;
+    for (let i = 0; i < n; i++){
+      const t = (this.na + i)/32000; let m = 0;
+      if (q > 0){ const k = Math.floor(t/0.3) % best.notes.length; best.th += 2*Math.PI*best.notes[k]/32000; m = 0.7*Math.sin(best.th) + 0.3*Math.sin(2*best.th); }
+      out[i] = q*0.45*m + (1 - q)*0.22*this.gauss();
+    }
+    if (best) best.th %= 2*Math.PI;
+    this.na += n; this.h.audio(out, this.f, best && q > 0 ? 20*Math.log10(best.a*q) : -95, 32000);
+  }
+  genIQ(n){
+    const out = new Float32Array(2*n), ch = this.ch, near = DEMO_STATIONS.filter(s => Math.abs(s.f - this.f) < 9000);
+    for (let i = 0; i < n; i++){ out[2*i] = this.gauss()*2.2e-4; out[2*i + 1] = this.gauss()*2.2e-4; }
+    for (const s of near){
+      const d = 2*Math.PI*(s.f - this.f)/ch;
+      for (let i = 0; i < n; i++){
+        const t = (this.ns + i)/ch, A = s.a*demoFade(s, t); let re = 0, im = 0;
+        if (s.k === 'am' || s.k === 'wwv'){
+          let m;
+          if (s.k === 'am'){ const k = Math.floor(t/0.35) % s.notes.length, pos = t - Math.floor(t/0.35)*0.35; m = 0.6*ramp(pos, 0, 0.35, 0.01)*Math.sin(2*Math.PI*s.notes[k]*t); }
+          else { const fr = t % 1; m = ramp(fr, 0, 0.005, 0.001)*Math.cos(2*Math.PI*1000*t) + 0.4*(1 - ramp(fr, 0, 0.04, 0.002))*Math.cos(2*Math.PI*600*t); }
+          re = A*(1 + m)*Math.cos(s.ph); im = A*(1 + m)*Math.sin(s.ph);
+        } else if (s.k === 'cw'){ const g = A*demoKey(s, t); re = g*Math.cos(s.ph); im = g*Math.sin(s.ph); }
+        else if (s.k === 'usb' || s.k === 'lsb'){
+          const sg = s.k === 'usb' ? 1 : -1, tk = demoTalk(t);
+          for (let q = 0; q < 4; q++){ const w = 0.5 + 0.5*Math.sin(2*Math.PI*(1.3 + 0.4*q)*t + q), g = A*0.5*tk*w; re += g*Math.cos(s.ph2[q]); im += g*Math.sin(s.ph2[q]); s.ph2[q] += d + sg*2*Math.PI*s.tones[q]/ch; }
+        } else if (s.k === 'nfm'){ const on = ramp(t % 12, 0, 6, 0.02), p = s.ph + 2.5*Math.sin(2*Math.PI*1000*t); re = A*on*Math.cos(p); im = A*on*Math.sin(p); }
+        else if (s.k === 'psk'){ demoDigi(s); const v = s.a*demoPsk(s, t); re = v*Math.cos(s.ph); im = v*Math.sin(s.ph); }
+        else if (s.k === 'rtty'){ demoDigi(s); s.ph += (demoRtty(s, t) ? 1 : -1)*2*Math.PI*85/ch; re = s.a*Math.cos(s.ph); im = s.a*Math.sin(s.ph); }
+        s.ph += d; out[2*i] += re; out[2*i + 1] += im;
+      }
+      s.ph %= 2*Math.PI; for (let q = 0; q < 4; q++) s.ph2[q] %= 2*Math.PI;
+    }
+    this.ns += n; this.h.iq(out, this.f);
+  }
+  genFft(t){
+    const n = this.n, bw = this.fs/n, dbMin = -140, dbStep = 130/255, db = new Float32Array(n);
+    for (let i = 0; i < n; i++) db[i] = -121 + this.gauss()*0.7 - 2*Math.pow((i - n/2)/(n/2), 6);
+    const put = (f, L) => { const k = Math.round((f - this.center)/bw) + n/2; if (k >= 0 && k < n) db[k] = 10*Math.log10(Math.pow(10, db[k]/10) + Math.pow(10, L/10)); };
+    for (const s of DEMO_STATIONS){
+      if (Math.abs(s.f - this.center) > this.fs/2) continue;
+      const A = 20*Math.log10(s.a*demoFade(s, t));
+      if (s.k === 'am'){ put(s.f, A); for (let j = 1; j <= 4; j++){ const L = A - 26 - 3*j + this.gauss()*2; put(s.f + j*1e3, L); put(s.f - j*1e3, L); } }
+      else if (s.k === 'wwv'){ put(s.f, A); put(s.f + 1e3, A - 18); put(s.f - 1e3, A - 18); }
+      else if (s.k === 'cw'){ const g = demoKey(s, t); if (g > 0) put(s.f, A + 20*Math.log10(g)); }
+      else if (s.k === 'usb' || s.k === 'lsb'){ const tk = demoTalk(t); if (tk > 0.05){ const sg = s.k === 'usb' ? 1 : -1; for (let j = 0; j < 3; j++) put(s.f + sg*(j + 0.5)*1e3, A - 6 + 20*Math.log10(tk) - 2*j); } }
+      else if (s.k === 'nfm'){ if (ramp(t % 12, 0, 6, 0.02) > 0) for (let j = -5; j <= 5; j++) put(s.f + j*1e3, A - 10 - Math.abs(j)); }
+      else if (s.k === 'psk'){ demoDigi(s); if (ramp(t % 20, 0, 14, 0.05) > 0) put(s.f, 20*Math.log10(s.a) - 3); }
+      else if (s.k === 'rtty'){ put(s.f, 20*Math.log10(s.a)); }
+    }
+    for (const w of DEMO_WFM){
+      if (Math.abs(w.f - this.center) > this.fs/2 + 1e5) continue;
+      const A = 20*Math.log10(w.a);
+      for (let j = -80; j <= 80; j++) put(w.f + j*1e3, A - 16 - Math.abs(j)*0.09 + this.gauss()*1.2);
+    }
+    const row = new Uint8Array(n); for (let i = 0; i < n; i++) row[i] = clamp(Math.round((db[i] - dbMin)/dbStep), 0, 255);
+    this.h.fft(row, this.center, dbMin, dbStep);
+  }
+}
+
+// ---------------------------------------------------------------- fonte 3: meu RTL-SDR por WebUSB (canalizador em um Worker)
+function workerMain(){
+  let E = null;
+  function i0(x){ let s = 1, t = 1; for (let k = 1; k < 40; k++){ t *= x/(2*k); s += t*t; } return s; }
+  class Eng {
+    constructor(m){
+      this.fs = m.fs; this.ch = m.ch; this.D = Math.round(m.fs/m.ch); this.K = m.K || 512; this.N = this.D*this.K;
+      this.ov = this.N/8; this.hop = this.N - this.ov; this.discard = this.ov/this.D; this.L = this.hop/this.D; this.binw = this.fs/this.N;
+      this.fftN = makeFFT(this.N); this.fftK = makeFFT(this.K);
+      const P = this.ov + 1, M = P - 1, fc = 0.45*this.ch/this.fs, ib = i0(7);
+      const hr = new Float64Array(this.N), hi = new Float64Array(this.N); let sum = 0;
+      for (let n = 0; n < P; n++){ const q = n - M/2, s = q === 0 ? 2*fc : Math.sin(2*Math.PI*fc*q)/(Math.PI*q), r = 2*n/M - 1; hr[n] = s*i0(7*Math.sqrt(Math.max(0, 1 - r*r)))/ib; sum += hr[n]; }
+      for (let n = 0; n < P; n++) hr[n] /= sum;
+      this.fftN(hr, hi, false);
+      this.jj = new Int32Array(this.K); this.Hr = new Float64Array(this.K); this.Hi = new Float64Array(this.K);
+      for (let j = 0; j < this.K; j++){ this.jj[j] = j < this.K/2 ? j : j - this.K; const b = (this.jj[j] + this.N) % this.N; this.Hr[j] = hr[b]/this.D; this.Hi[j] = hi[b]/this.D; }
+      this.sr = new Float64Array(this.N); this.si = new Float64Array(this.N);
+      this.pr = new Float32Array(this.hop); this.pi = new Float32Array(this.hop); this.pn = 0;
+      this.tr = new Float32Array(this.ov); this.ti = new Float32Array(this.ov);
+      this.yr = new Float64Array(this.K); this.yi = new Float64Array(this.K);
+      this.bacc = 0; this.phr = 0; this.dcr = 0; this.dci = 0; this.skip = 0;
+      this.center = m.center; this.f = m.f; this.setTune(m.f);
+      this.ns = m.fftSize; this.fftS = makeFFT(this.ns); this.win = new Float64Array(this.ns); let ws = 0;
+      for (let i = 0; i < this.ns; i++){ const k = 2*Math.PI*i/(this.ns - 1); this.win[i] = 0.35875 - 0.48829*Math.cos(k) + 0.14128*Math.cos(2*k) - 0.01168*Math.cos(3*k); ws += this.win[i]; }
+      this.wnorm = ws*ws; this.acc = new Float64Array(this.ns); this.ar = new Float64Array(this.ns); this.ai = new Float64Array(this.ns);
+      this.cnt = 0; this.samp = 0; this.frame = this.fs/m.fps; this.dbMin = m.dbMin; this.dbStep = (m.dbMax - m.dbMin)/255;
+      // WFM: canal largo de N/8 bins (256 kHz), discriminador, passa-baixas de áudio, de-ênfase de 75 us
+      this.Kw = this.N/8; this.chw = this.fs*this.Kw/this.N; this.dw = this.ov*this.Kw/this.N; this.Lw = this.hop*this.Kw/this.N; this.fftKw = makeFFT(this.Kw);
+      const fw = 0.43*this.chw/this.fs, gr = new Float64Array(this.N), gi = new Float64Array(this.N); let sw = 0;
+      for (let n = 0; n < P; n++){ const q = n - M/2, sv = q === 0 ? 2*fw : Math.sin(2*Math.PI*fw*q)/(Math.PI*q), r = 2*n/M - 1; gr[n] = sv*i0(7*Math.sqrt(Math.max(0, 1 - r*r)))/ib; sw += gr[n]; }
+      for (let n = 0; n < P; n++) gr[n] /= sw;
+      this.fftN(gr, gi, false);
+      this.jw = new Int32Array(this.Kw); this.Gr = new Float64Array(this.Kw); this.Gi = new Float64Array(this.Kw);
+      for (let j = 0; j < this.Kw; j++){ this.jw[j] = j < this.Kw/2 ? j : j - this.Kw; const b = (this.jw[j] + this.N) % this.N; this.Gr[j] = gr[b]*this.Kw/this.N; this.Gi[j] = gi[b]*this.Kw/this.N; }
+      this.wr = new Float64Array(this.Kw); this.wi = new Float64Array(this.Kw);
+      this.adec = Math.max(1, Math.round(this.chw/32000)); this.arate = this.chw/this.adec;
+      const stop = Math.min(17000, this.arate/2 + 1000), trans = Math.max(1500, stop - 14500), fa = (14500 + trans/2)/this.chw, ba = i0(5.65);
+      const nt = Math.ceil((60 - 8)/(2.285*2*Math.PI*trans/this.chw)) | 1; this.at = new Float32Array(nt); let sa = 0;
+      for (let n = 0; n < nt; n++){ const q = n - (nt - 1)/2, sv = q === 0 ? 2*fa : Math.sin(2*Math.PI*fa*q)/(Math.PI*q), r = 2*n/(nt - 1) - 1; this.at[n] = sv*i0(5.65*Math.sqrt(Math.max(0, 1 - r*r)))/ba; sa += this.at[n]; }
+      for (let n = 0; n < nt; n++) this.at[n] /= sa;
+      this.ahist = new Float32Array(nt - 1 + this.Lw); this.adph = 0; this.prr = 1; this.pri = 0; this.deA = Math.exp(-1/(this.arate*75e-6)); this.de = 0; this.wide = false;
+    }
+    setTune(f, wide){ this.f = f; if (wide != null) this.wide = !!wide; const off = f - this.center; this.k0 = Math.round(off/this.binw); this.r = off - this.k0*this.binw; }
+    wfm(){
+      const K = this.Kw, N = this.N, wr = this.wr, wi = this.wi, sr = this.sr, si = this.si, k0 = this.k0;
+      for (let j = 0; j < K; j++){ const b = (((k0 + this.jw[j]) % N) + N) % N, a = sr[b], c = si[b], h = this.Gr[j], g = this.Gi[j]; wr[j] = a*h - c*g; wi[j] = a*g + c*h; }
+      this.fftKw(wr, wi, true);
+      const ph = -2*Math.PI*this.bacc/N, cp = Math.cos(ph)/K, sp = Math.sin(ph)/K, L = this.Lw, nt = this.at.length, buf = this.ahist, kf = this.chw/(2*Math.PI*75000);
+      let pr = this.prr, pi = this.pri, pw = 0;
+      for (let s = 0; s < L; s++){
+        const a = wr[s + this.dw], b = wi[s + this.dw], zr = a*cp - b*sp, zi = a*sp + b*cp; pw += zr*zr + zi*zi;
+        buf[nt - 1 + s] = Math.atan2(zi*pr - zr*pi, zr*pr + zi*pi)*kf; pr = zr; pi = zi;
+      }
+      this.prr = pr; this.pri = pi;
+      const out = []; let i = this.adph;
+      for (; i < L; i += this.adec){ let acc = 0; for (let j = 0; j < nt; j++) acc += buf[i + j]*this.at[j]; out.push(acc); }
+      this.adph = i - L; buf.copyWithin(0, L, L + nt - 1);
+      const a = new Float32Array(out.length); let de = this.de; for (let j = 0; j < out.length; j++){ de = (1 - this.deA)*out[j] + this.deA*de; a[j] = de; } this.de = de;
+      postMessage({t:'audio', a, f:this.f, pw:10*Math.log10(pw/L + 1e-20), rate:this.arate}, [a.buffer]);
+    }
+    setCenter(c){ this.center = c; this.skip = Math.round(0.08*this.fs); this.acc.fill(0); this.cnt = 0; this.samp = 0; this.setTune(this.f); }
+    feed(u8){
+      const n = u8.length >> 1; let i = 0;
+      if (this.skip > 0){ i = Math.min(this.skip, n); this.skip -= i; }
+      for (; i < n; i++){
+        this.pr[this.pn] = (u8[2*i] - 127.4)/128; this.pi[this.pn] = (u8[2*i + 1] - 127.4)/128;
+        if (++this.pn === this.hop){ this.process(); this.pn = 0; }
+      }
+    }
+    process(){
+      const hop = this.hop, pr = this.pr, pi = this.pi, N = this.N, ov = this.ov, K = this.K;
+      let mr = 0, mi = 0; for (let i = 0; i < hop; i++){ mr += pr[i]; mi += pi[i]; }
+      this.dcr = 0.9*this.dcr + 0.1*mr/hop; this.dci = 0.9*this.dci + 0.1*mi/hop;
+      for (let i = 0; i < hop; i++){ pr[i] -= this.dcr; pi[i] -= this.dci; }
+      this.spectrum();
+      const sr = this.sr, si = this.si; sr.set(this.tr, 0); si.set(this.ti, 0); sr.set(pr, ov); si.set(pi, ov);
+      this.tr.set(pr.subarray(hop - ov)); this.ti.set(pi.subarray(hop - ov));
+      this.fftN(sr, si, false);
+      if (this.wide){ this.wfm(); this.bacc = (this.bacc + (((this.k0*hop) % N) + N) % N) % N; return; }
+      const yr = this.yr, yi = this.yi, k0 = this.k0;
+      for (let j = 0; j < K; j++){ const b = (((k0 + this.jj[j]) % N) + N) % N, a = sr[b], c = si[b], h = this.Hr[j], g = this.Hi[j]; yr[j] = a*h - c*g; yi[j] = a*g + c*h; }
+      this.fftK(yr, yi, true);
+      const L = this.L, out = new Float32Array(2*L), rs = -2*Math.PI*this.r/this.ch, ph = -2*Math.PI*this.bacc/N + this.phr, sc = 1/K, dsc = this.discard;
+      for (let s = 0; s < L; s++){ const p = ph + rs*s, c = Math.cos(p), sn = Math.sin(p), a = yr[s + dsc]*sc, b = yi[s + dsc]*sc; out[2*s] = a*c - b*sn; out[2*s + 1] = a*sn + b*c; }
+      this.phr = (this.phr + rs*L) % (2*Math.PI);
+      this.bacc = (this.bacc + (((k0*hop) % N) + N) % N) % N;
+      postMessage({t:'iq', iq:out, f:this.f}, [out.buffer]);
+    }
+    spectrum(){
+      const ns = this.ns, m = Math.floor(this.hop/ns), ar = this.ar, ai = this.ai, w = this.win, acc = this.acc;
+      for (let s = 0; s < m; s++){
+        const o = s*ns; for (let i = 0; i < ns; i++){ ar[i] = this.pr[o + i]*w[i]; ai[i] = this.pi[o + i]*w[i]; }
+        this.fftS(ar, ai, false); for (let i = 0; i < ns; i++) acc[i] += ar[i]*ar[i] + ai[i]*ai[i];
+      }
+      this.cnt += m; this.samp += this.hop;
+      if (this.samp >= this.frame && this.cnt){
+        const row = new Uint8Array(ns);
+        for (let i = 0; i < ns; i++){ const k = (i + ns/2) % ns, db = 10*Math.log10(acc[k]/this.cnt/this.wnorm + 1e-20); row[i] = Math.max(0, Math.min(255, Math.round((db - this.dbMin)/this.dbStep))); }
+        acc.fill(0); this.cnt = 0; this.samp = 0;
+        postMessage({t:'fft', row, center:this.center, dbMin:this.dbMin, dbStep:this.dbStep}, [row.buffer]);
+      }
+    }
+  }
+  onmessage = e => {
+    const m = e.data;
+    if (m.t === 'init') E = new Eng(m);
+    else if (!E) return;
+    else if (m.t === 'data') E.feed(new Uint8Array(m.buf));
+    else if (m.t === 'tune') E.setTune(m.f, m.wide);
+    else if (m.t === 'center') E.setCenter(m.c);
+  };
+}
+function makeEngineWorker(){
+  const src = makeFFT.toString() + '\n(' + workerMain.toString() + ')();';
+  return new Worker(URL.createObjectURL(new Blob([src], {type:'application/javascript'})));
+}
+
+class UsbSource {
+  constructor(h){ this.h = h; this.rtl = null; this.running = false; this.newCenter = null; this.fs = 2048000; }
+  opts(){ return {hf:$('usb-hf').value, lo:parseFloat($('usb-lo').value)*1e6 || 0, gain:$('usb-gain').value, ppm:parseInt($('usb-ppm').value) || 0, bias:$('usb-bias').checked}; }
+  tunerFreq(c){ const o = this.o; return o.hf === 'up' && c < 30e6 ? Math.round(o.lo + c) : Math.round(c); }
+  async start(){
+    if (!navigator.usb) throw new Error('este navegador não tem WebUSB: use Chrome, Edge ou Opera no computador');
+    if (typeof WebRTL === 'undefined') throw new Error('driver webrtlsdr não carregou');
+    this.o = this.opts();
+    const prov = new WebRTL.RTL2832U_Provider(); this.rtl = await prov.get();
+    const p = DEFAULT_PRESETS.find(x => x.id === '40m'); this.center = p.center;
+    await this.rtl.setSampleRate(this.fs); await this.rtl.setFrequencyCorrection(this.o.ppm);
+    await this.rtl.setGain(this.o.gain === 'auto' ? null : +this.o.gain);
+    if (this.o.hf === 'ds') await this.rtl.setDirectSamplingMethod(2);
+    if (this.o.bias) await this.rtl.enableBiasTee(true);
+    await this.rtl.setCenterFrequency(this.tunerFreq(this.center)); await this.rtl.resetBuffer();
+    this.w = makeEngineWorker();
+    this.w.onmessage = e => { const m = e.data; if (m.t === 'iq') this.h.iq(m.iq, m.f); else if (m.t === 'audio') this.h.audio(m.a, m.f, m.pw, m.rate); else if (m.t === 'fft') this.h.fft(m.row, m.center, m.dbMin, m.dbStep); };
+    this.w.postMessage({t:'init', fs:this.fs, ch:16000, K:512, fftSize:2048, fps:10, dbMin:-140, dbMax:-10, center:this.center, f:p.freq});
+    const hello = localHello('usb', this.center, '40m'); hello.upconverter_hz = this.o.hf === 'up' ? this.o.lo : 0; hello.direct_sampling = this.o.hf === 'ds' ? 2 : 0; this.mode = S.mode;
+    this.h.json(hello); this.h.json({t:'tuned', f:p.freq});
+    this.h.json({t:'src', ok:true, text:'RTL-SDR local: ' + (prov.device && prov.device.productName || 'RTL2832U')});
+    setLed('link', 'ok'); this.running = true; this.loop();
+  }
+  async loop(){
+    const NS = 65536; let q = [this.rtl.readSamples(NS), this.rtl.readSamples(NS)];
+    while (this.running){
+      let r; try { r = await q.shift(); } catch (e) { if (this.running){ toast('RTL-SDR: ' + e.message, 'e'); setLed('sdr', 'bad'); } break; }
+      if (!this.running) break;
+      if (this.newCenter != null){ const c = this.newCenter; this.newCenter = null; try { await this.rtl.setCenterFrequency(this.tunerFreq(c)); } catch (e) { toast('RTL-SDR: ' + e.message, 'e'); } this.w.postMessage({t:'center', c}); }
+      q.push(this.rtl.readSamples(NS)); S.bytes += r.data.byteLength;
+      this.w.postMessage({t:'data', buf:r.data}, [r.data]);
+    }
+  }
+  tune(f, m){ if (m) this.mode = m; if (this.w) this.w.postMessage({t:'tune', f, wide:this.mode === 'wfm'}); }
+  preset(id, f){ const p = S.presets.find(x => x.id === id); if (!p) return; this.setCenter(p.center, id); const ff = f != null ? f : p.freq; this.tune(ff); this.h.json({t:'tuned', f:ff}); }
+  jump(c, f){ this.setCenter(c, ''); this.tune(f); this.h.json({t:'tuned', f}); }
+  setCenter(c, id){ this.center = c; this.newCenter = c; this.h.json({t:'center', center:c, preset:id, by:'local'}); }
+  async stop(){ this.running = false; if (this.w) this.w.terminate(); try { if (this.rtl) await this.rtl.close(); } catch (e) {} }
+}
+
+// ---------------------------------------------------------------- decodificadores (CW, RTTY, PSK31) sobre o áudio de 16 kHz
+// Varicode do PSK31 (G3PLX), índice = código ASCII 0..127
+const VARICODE = [
+  "1010101011", "1011011011", "1011101101", "1101110111", "1011101011", "1101011111", "1011101111", "1011111101",
+  "1011111111", "11101111", "11101", "1101101111", "1011011101", "11111", "1101110101", "1110101011",
+  "1011110111", "1011110101", "1110101101", "1110101111", "1101011011", "1101101011", "1101101101", "1101010111",
+  "1101111011", "1101111101", "1110110111", "1101010101", "1101011101", "1110111011", "1011111011", "1101111111",
+  "1", "111111111", "101011111", "111110101", "111011011", "1011010101", "1010111011", "101111111",
+  "11111011", "11110111", "101101111", "111011111", "1110101", "110101", "1010111", "110101111",
+  "10110111", "10111101", "11101101", "11111111", "101110111", "101011011", "101101011", "110101101",
+  "110101011", "110110111", "11110101", "110111101", "111101101", "1010101", "111010111", "1010101111",
+  "1010111101", "1111101", "11101011", "10101101", "10110101", "1110111", "11011011", "11111101",
+  "101010101", "1111111", "111111101", "101111101", "11010111", "10111011", "11011101", "10101011",
+  "11010101", "111011101", "10101111", "1101111", "1101101", "101010111", "110110101", "101011101",
+  "101110101", "101111011", "1010101101", "111110111", "111101111", "111111011", "1010111111", "101101101",
+  "1011011111", "1011", "1011111", "101111", "101101", "11", "111101", "1011011",
+  "101011", "1101", "111101011", "10111111", "11011", "111011", "1111", "111",
+  "111111", "110111111", "10101", "10111", "101", "110111", "1111011", "1101011",
+  "11011111", "1011101", "111010101", "1010110111", "110111011", "1010110101", "1011010111", "1110110101"
+];
+const VARI_DEC = new Map(VARICODE.map((c, i) => [c, i]));
+// ITA2 (Baudot) com figuras no padrão TTY usado no RTTY amador; 27 = FIGS, 31 = LTRS
+const ITA2_LTRS = "\x00E\nA SIU\rDRJNFCKTZLWHYPQOBG\x00MXV\x00", ITA2_FIGS = "\x003\n- '87\r$4',!:(5\")2#6019?&\x00./;\x00";
+const MORSE_DEC = (() => {
+  const m = {}; for (const k in MORSE) m[MORSE[k]] = k;
+  Object.assign(m, {'.-.-.-':'.', '--..--':',', '..--..':'?', '-...-':'=', '.-.-.':'+', '-....-':'-', '...-.-':'<SK>', '.-...':'<AS>',
+    '-.--.':'(', '-.--.-':')', '.----.':"'", '---...':':', '-.-.-.':';', '.--.-.':'@', '........':'<ERR>'});
+  return m;
+})();
+function psk31Bits(text){ let b = '0'.repeat(40); for (const ch of text){ const c = ch.charCodeAt(0); b += VARICODE[c < 128 ? c : 63] + '00'; } return b + '0'.repeat(40); }
+function ita2Codes(text){
+  const out = [31, 31]; let figs = false;
+  for (const ch of text.toUpperCase()){
+    if (ch === ' '){ out.push(4); figs = false; continue; }
+    let i = ITA2_LTRS.indexOf(ch);
+    if (i > 0 && i !== 27 && i !== 31){ if (figs){ out.push(31); figs = false; } out.push(i); continue; }
+    i = ITA2_FIGS.indexOf(ch);
+    if (i > 0 && i !== 27 && i !== 31){ if (!figs){ out.push(27); figs = true; } out.push(i); }
+  }
+  return out.concat([8, 2, 31, 31]);
+}
+
+class CwDec {
+  constructor(fs, emit){ this.fs = fs; this.emit = emit; this.blk = Math.round(fs*0.004); this.dt = this.blk/fs*1000; this.reset(); }
+  reset(){ this.ph = 0; this.ar = 0; this.ai = 0; this.k = 0; this.sig = 1e-6; this.noise = 1e-6; this.on = false; this.tm = 0; this.code = ''; this.dot = 60; this.dash = 180; this.word = true; this.level = 0; }
+  process(a, f0){
+    const w = 2*Math.PI*f0/this.fs; let ph = this.ph, ar = this.ar, ai = this.ai, k = this.k;
+    for (let i = 0; i < a.length; i++){
+      ar += a[i]*Math.cos(ph); ai -= a[i]*Math.sin(ph); ph += w;
+      if (++k === this.blk){ this.step(Math.sqrt(ar*ar + ai*ai)/this.blk); ar = 0; ai = 0; k = 0; }
+    }
+    this.ph = ph % (2*Math.PI); this.ar = ar; this.ai = ai; this.k = k;
+  }
+  step(m){
+    if (m > this.sig) this.sig += (m - this.sig)*0.25; else this.sig += (m - this.sig)*0.004;
+    if (m < this.noise) this.noise += (m - this.noise)*0.25; else this.noise += (m - this.noise)*0.0015;
+    const span = this.sig - this.noise, ok = this.sig > this.noise*2.5, th = this.noise + span*(this.on ? 0.4 : 0.6), on = ok && m > th;
+    this.level = span > 0 ? clamp((m - this.noise)/span, 0, 1) : 0;
+    if (on === this.on){ this.tm += this.dt; if (!on) this.idle(); return; }
+    if (this.on) this.mark(this.tm);
+    this.on = on; this.tm = this.dt;
+  }
+  mark(d){
+    if (d < 12) return;
+    if (d < (this.dot + this.dash)/2){ this.code += '.'; this.dot = this.dot*0.8 + d*0.2; }
+    else { this.code += '-'; this.dash = this.dash*0.8 + d*0.2; }
+    if (this.dash < this.dot*2.2) this.dash = this.dot*2.2;
+    if (this.dash > this.dot*4.5) this.dot = this.dash/4.5;
+    this.dot = clamp(this.dot, 15, 300); this.word = false;
+    if (this.code.length > 8) this.code = '';
+  }
+  idle(){
+    if (this.code && this.tm >= this.dot*2.2){ this.emit(MORSE_DEC[this.code] || '*'); this.code = ''; }
+    if (!this.code && !this.word && this.tm >= this.dot*5.5){ this.emit(' '); this.word = true; }
+  }
+  wpm(){ return 1200/this.dot; }
+}
+
+class RttyDec {
+  constructor(fs, emit){ this.fs = fs; this.emit = emit; this.reset(); }
+  reset(){ this.pm = 0; this.ps = 0; this.f = new Float64Array(8); this.st = 0; this.cnt = 0; this.acc = new Float64Array(8); this.done = new Uint8Array(8); this.bits = 0; this.prev = 1; this.figs = false; this.qd = 0; this.live = false; }
+  process(a, f0, shift, baud, sgn){
+    const fs = this.fs, wm = 2*Math.PI*(f0 + sgn*shift/2)/fs, ws = 2*Math.PI*(f0 - sgn*shift/2)/fs, al = 1 - Math.exp(-2*Math.PI*baud*1.2/fs), bit = fs/baud, f = this.f;
+    let pm = this.pm, ps = this.ps;
+    for (let i = 0; i < a.length; i++){
+      const x = a[i];
+      f[0] += (x*Math.cos(pm) - f[0])*al; f[1] += (-x*Math.sin(pm) - f[1])*al; f[2] += (f[0] - f[2])*al; f[3] += (f[1] - f[3])*al;
+      f[4] += (x*Math.cos(ps) - f[4])*al; f[5] += (-x*Math.sin(ps) - f[5])*al; f[6] += (f[4] - f[6])*al; f[7] += (f[5] - f[7])*al;
+      pm += wm; ps += ws;
+      const M = f[2]*f[2] + f[3]*f[3], Sp = f[6]*f[6] + f[7]*f[7], tot = M + Sp, d = (M - Sp)/(tot + 1e-20);
+      // FSK limpo deixa |d| perto de 1; ruido fica em torno de 0,5
+      this.qd += (Math.abs(d) - this.qd)*0.0015; this.live = this.qd > 0.72;
+      this.uart(d, bit);
+    }
+    this.pm = pm % (2*Math.PI); this.ps = ps % (2*Math.PI);
+  }
+  uart(d, bit){
+    if (this.st === 0){
+      if (this.prev > 0 && d < -0.2 && this.live){ this.st = 1; this.cnt = 0; this.bits = 0; this.acc.fill(0); this.done.fill(0); }
+      if (d > 0.2) this.prev = 1; else if (d < -0.2) this.prev = -1;
+      return;
+    }
+    const pos = ++this.cnt/bit, k = Math.floor(pos), fr = pos - k;
+    if (k > 6){ this.st = 0; return; }
+    if (fr >= 0.25 && fr < 0.75) this.acc[k] += d;
+    else if (fr >= 0.75 && !this.done[k]){
+      this.done[k] = 1; const v = this.acc[k] > 0 ? 1 : 0;
+      if (k === 0 && v){ this.st = 0; return; }
+      if (k >= 1 && k <= 5 && v) this.bits |= 1 << (k - 1);
+      if (k === 6){ this.st = 0; this.prev = 1; if (v) this.char(this.bits); }
+    }
+  }
+  char(code){
+    if (code === 31){ this.figs = false; return; }
+    if (code === 27){ this.figs = true; return; }
+    const ch = (this.figs ? ITA2_FIGS : ITA2_LTRS)[code];
+    if (code === 4) this.figs = false;
+    if (ch === '\r' || ch === '\x00') return;
+    this.emit(ch);
+  }
+}
+
+class PskDec {
+  constructor(fs, emit){
+    this.fs = fs; this.emit = emit; this.dec = 16; this.N = Math.round(fs/this.dec/31.25);
+    this.h = new Float64Array(this.N); for (let j = 0; j < this.N; j++) this.h[j] = 0.5 - 0.5*Math.cos(2*Math.PI*(j + 0.5)/this.N);
+    this.reset();
+  }
+  reset(){ this.ph = 0; this.ar = 0; this.ai = 0; this.k = 0; this.n = 0; this.pos = 0; this.rr = new Float64Array(this.N); this.ri = new Float64Array(this.N); this.E = new Float64Array(this.N); this.best = 0; this.pr = 0; this.pi = 0; this.bits = ''; this.q = 0; this.df = 0; }
+  process(a, f0){
+    let ph = this.ph, ar = this.ar, ai = this.ai, k = this.k; const w = 2*Math.PI*(f0 + this.df)/this.fs;
+    for (let i = 0; i < a.length; i++){
+      ar += a[i]*Math.cos(ph); ai -= a[i]*Math.sin(ph); ph += w;
+      if (++k === this.dec){ this.sample(ar/this.dec, ai/this.dec); ar = 0; ai = 0; k = 0; }
+    }
+    this.ph = ph % (2*Math.PI); this.ar = ar; this.ai = ai; this.k = k;
+  }
+  sample(zr, zi){
+    const N = this.N; this.rr[this.pos] = zr; this.ri[this.pos] = zi; this.pos = (this.pos + 1) % N;
+    let yr = 0, yi = 0; for (let j = 0; j < N; j++){ const ix = (this.pos + j) % N; yr += this.rr[ix]*this.h[j]; yi += this.ri[ix]*this.h[j]; }
+    const p = this.n % N; this.E[p] = this.E[p]*0.97 + (yr*yr + yi*yi)*0.03; this.n++;
+    if (p === this.best){
+      this.symbol(yr, yi);
+      const up = (this.best + 1) % N, dn = (this.best + N - 1) % N;
+      if (this.E[up] > this.E[this.best]*1.02 && this.E[up] >= this.E[dn]) this.best = up;
+      else if (this.E[dn] > this.E[this.best]*1.02) this.best = dn;
+    }
+  }
+  symbol(yr, yi){
+    const re = yr*this.pr + yi*this.pi, im = yi*this.pr - yr*this.pi;
+    if (re !== 0 || im !== 0){
+      const ang = Math.atan2(im, re); let e = ang; if (e > Math.PI/2) e -= Math.PI; else if (e < -Math.PI/2) e += Math.PI;
+      this.q = this.q*0.92 + 0.08*Math.cos(2*ang);
+      if (DEC.afc && this.q > 0.2) this.df = clamp(this.df + clamp(e/(2*Math.PI*0.032), -20, 20)*0.08, -80, 80);
+      if (this.q > 0.45) this.pushBit(re > 0 ? 1 : 0);
+    }
+    this.pr = yr; this.pi = yi;
+  }
+  pushBit(b){
+    this.bits += b;
+    if (this.bits.endsWith('00')){ const c = this.bits.slice(0, -2); this.bits = ''; if (c){ const ch = VARI_DEC.get(c); if (ch != null && ch !== 13 && ch !== 0) this.emit(String.fromCharCode(ch)); } }
+    if (this.bits.length > 14) this.bits = '';
+  }
+}
+
+// espectro do áudio de 0 a 3 kHz, para escolher o tom do decodificador
+class AudioScope {
+  constructor(){
+    this.sp = $('dec-spec'); this.wf = $('dec-wf'); this.N = 1024; this.fft = makeFFT(1024); this.buf = new Float32Array(1024); this.fill = 0;
+    this.re = new Float64Array(1024); this.im = new Float64Array(1024); this.win = new Float64Array(1024); this.fmax = 3000;
+    for (let i = 0; i < 1024; i++) this.win[i] = 0.5 - 0.5*Math.cos(2*Math.PI*i/1023);
+    this.nb = Math.round(this.fmax/(16000/1024)); this.lo = -80; this.db = null;
+    new ResizeObserver(() => this.resize()).observe(this.wf); this.resize();
+    for (const c of [this.sp, this.wf]) c.addEventListener('click', ev => { const r = c.getBoundingClientRect(); DEC.setF0((ev.clientX - r.left)/r.width*this.fmax); });
+  }
+  resize(){ const d = window.devicePixelRatio || 1; this.d = d; for (const c of [this.sp, this.wf]){ c.width = Math.max(1, Math.round(c.clientWidth*d)); c.height = Math.max(1, Math.round(c.clientHeight*d)); } }
+  push(a){ for (let i = 0; i < a.length; i++){ this.buf[this.fill] = a[i]; if (++this.fill === 1024){ this.fill = 0; this.compute(); } } }
+  compute(){
+    for (let i = 0; i < 1024; i++){ this.re[i] = this.buf[i]*this.win[i]; this.im[i] = 0; }
+    this.fft(this.re, this.im, false);
+    const nb = this.nb, db = new Float32Array(nb);
+    for (let i = 0; i < nb; i++) db[i] = 10*Math.log10(this.re[i]*this.re[i] + this.im[i]*this.im[i] + 1e-12);
+    const srt = Array.from(db).sort((x, y) => x - y), fl = srt[Math.floor(nb*0.4)]; this.lo = this.lo*0.9 + (fl - 5)*0.1;
+    this.db = db; this.track(db); this.draw(db);
+  }
+  track(db){
+    if (!DEC.afc || DEC.kind !== 'cw') return;
+    const bw = 16000/1024, c = DEC.f0/bw, i0 = Math.max(1, Math.floor(c - 6)), i1 = Math.min(db.length - 2, Math.ceil(c + 6));
+    let bi = i0; for (let i = i0; i <= i1; i++) if (db[i] > db[bi]) bi = i;
+    if (db[bi] < this.lo + 18) return;
+    const a = db[bi - 1], b = db[bi], g = db[bi + 1], o = (a - g)/(2*(a - 2*b + g) || 1);
+    DEC.setF0(DEC.f0 + ((bi + clamp(o, -0.5, 0.5))*bw - DEC.f0)*0.15, true);
+  }
+  xOf(f){ return f/this.fmax*this.sp.width; }
+  draw(db){
+    const d = this.d, W = this.sp.width, H = this.sp.height, ctx = this.sp.getContext('2d'), lo = this.lo, hi = lo + 50;
+    ctx.fillStyle = '#030506'; ctx.fillRect(0, 0, W, H);
+    const marks = DEC.markers();
+    for (const [f, col] of marks){ const x = this.xOf(f); ctx.strokeStyle = col; ctx.lineWidth = d; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    ctx.beginPath();
+    for (let x = 0; x < W; x++){ const i = Math.min(db.length - 1, Math.floor(x/W*db.length)), y = H - clamp((db[i] - lo)/(hi - lo), 0, 1)*H; if (x) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+    ctx.strokeStyle = '#7dffb0'; ctx.lineWidth = d; ctx.stroke();
+    ctx.fillStyle = '#4f6369'; ctx.font = (9.5*d) + 'px ' + getComputedStyle(document.body).fontFamily; ctx.textBaseline = 'top';
+    for (let f = 500; f < this.fmax; f += 500){ const x = this.xOf(f); ctx.fillText(f + '', x + 2*d, 2*d); ctx.fillRect(x, H - 4*d, d, 4*d); }
+    const w = this.wf, wc = w.getContext('2d'), WW = w.width, HH = w.height;
+    wc.drawImage(w, 0, 0, WW, HH - 1, 0, 1, WW, HH - 1);
+    const img = wc.createImageData(WW, 1), px = new Uint32Array(img.data.buffer);
+    for (let x = 0; x < WW; x++){ const i = Math.min(db.length - 1, Math.floor(x/WW*db.length)), [r, g, b] = palColor(S.pal, clamp((db[i] - lo)/(hi - lo), 0, 1)); px[x] = (255 << 24) | (b << 16) | (g << 8) | r; }
+    for (const [f] of marks){ const x = Math.round(f/this.fmax*WW); if (x >= 0 && x < WW) px[x] = 0xff47b3ff; }
+    wc.putImageData(img, 0, 0);
+  }
+}
+
+const DEC = {
+  kind:'off', f0:700, afc:true, len:0,
+  init(){
+    const out = c => this.out(c);
+    this.cw = new CwDec(16000, out); this.rtty = new RttyDec(16000, out); this.psk = new PskDec(16000, out); this.ascope = new AudioScope();
+    $('dec-modes').onclick = ev => { const c = ev.target.closest('.chip'); if (c) this.set(c.dataset.d); };
+    $('dec-f0').onchange = ev => this.setF0(+ev.target.value || 700);
+    $('dec-afc').onchange = ev => { this.afc = ev.target.checked; };
+    for (const id of ['dec-shift', 'dec-baud', 'dec-inv']) $(id).onchange = () => this.rtty.reset();
+    $('dec-clear').onclick = () => { $('dec-out').textContent = ''; this.len = 0; };
+    $('dec-copy').onclick = () => { try { navigator.clipboard.writeText($('dec-out').textContent); toast('texto copiado', 'g'); } catch (e) {} };
+    setInterval(() => this.status(), 400);
+  },
+  set(kind){
+    this.kind = kind;
+    document.querySelectorAll('#dec-modes .chip').forEach(c => c.classList.toggle('on', c.dataset.d === kind));
+    $('dec-rtty-opts').classList.toggle('hide', kind !== 'rtty');
+    const help = {off:'Escolha um modo. O espectro mostra o áudio de 0 a 3 kHz: clique no sinal para escolher o tom.',
+      cw:'Sintonize em CW (o tom já vem do "tom CW") ou em USB e clique na linha do sinal. A velocidade é estimada sozinha.',
+      rtty:'Em USB ou LSB, clique no meio das duas linhas (marca e espaço). Se sair lixo, marque "inverter".',
+      psk:'Em USB, clique na linha do sinal; o acompanhamento corrige pequenas derivas.'};
+    $('dec-help').textContent = help[kind];
+    if (kind === 'cw' && S.mode === 'cw') this.setF0(S.pitch);
+    if (kind === 'rtty' || kind === 'psk'){ if (S.mode === 'cw') toast('para ' + (kind === 'rtty' ? 'RTTY' : 'PSK31') + ' use USB ou LSB', 'w'); }
+    this.cw.reset(); this.rtty.reset(); this.psk.reset();
+  },
+  setF0(f, quiet){ this.f0 = clamp(f, 100, 3000); if (!quiet) this.psk.df = 0; $('dec-f0').value = Math.round(this.f0); },
+  sgn(){ return (S.mode === 'lsb' ? -1 : 1)*($('dec-inv').checked ? -1 : 1); },
+  markers(){
+    if (this.kind === 'rtty'){ const sh = +$('dec-shift').value, g = this.sgn(); return [[this.f0 + g*sh/2, '#58d3e8'], [this.f0 - g*sh/2, '#b79cff'], [this.f0, '#ffb34766']]; }
+    if (this.kind === 'psk') return [[this.f0 + this.psk.df, '#ffb347']];
+    if (this.kind === 'cw') return [[this.f0, '#ffb347']];
+    return [];
+  },
+  feed(a){
+    if (this.kind === 'off' || S.mode === 'wfm') return;
+    this.ascope.push(a);
+    if (this.kind === 'cw') this.cw.process(a, this.f0);
+    else if (this.kind === 'rtty') this.rtty.process(a, this.f0, +$('dec-shift').value, +$('dec-baud').value, this.sgn());
+    else if (this.kind === 'psk') this.psk.process(a, this.f0);
+  },
+  out(c){
+    const el = $('dec-out'), atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 8;
+    el.textContent += c; this.len += c.length;
+    if (this.len > 20000){ el.textContent = el.textContent.slice(-15000); this.len = 15000; }
+    if (atEnd) el.scrollTop = el.scrollHeight;
+  },
+  status(){
+    const bar = v => '<span class="qbar"><i style="width:' + Math.round(clamp(v, 0, 1)*100) + '%"></i></span>';
+    let t = '';
+    if (S.mode === 'wfm' && this.kind !== 'off') t = 'decodificador parado no WFM';
+    else if (this.kind === 'cw') t = 'sinal ' + bar(this.cw.level) + ' ~' + Math.round(this.cw.wpm()) + ' WPM';
+    else if (this.kind === 'rtty') t = 'sinal ' + (this.rtty.live ? '<span class="ok">presente</span>' : '<span class="dim">ausente</span>') + ' ' + (+$('dec-baud').value) + ' baud';
+    else if (this.kind === 'psk') t = 'qualidade ' + bar(this.psk.q) + ' tom ' + Math.round(this.f0 + this.psk.df) + ' Hz';
+    $('dec-stat').innerHTML = t;
+  },
+};
+
+function localHello(kind, center, preset){
+  const st = kind === 'demo'
+    ? {name:'IFSC SDR (demonstração)', callsign:'PU4MAY', location:'o seu navegador', receiver:'sinais simulados (nenhuma antena)', antenna:'-', operator:'IFSC SJ, Área de Telecomunicações', note:'Para ouvir uma emissão de verdade, use ESTAÇÃO.'}
+    : {name:'Meu RTL-SDR', callsign:'-', location:'este computador', receiver:'RTL-SDR por WebUSB (webrtlsdr)', antenna:'a sua', operator:'você', note:'Tudo roda aqui: driver, canalizador (Worker) e demodulador.'};
+  return {t:'hello', v:APP_VERSION, id:'local', station:st, fs:2048000, center, ch_rate:16000, fft_size:2048, fps:10, presets:DEFAULT_PRESETS, bookmarks:DEFAULT_BOOKMARKS,
+    preset, band_change:'anyone', cooldown:0, upconverter_hz:0, direct_sampling:0, src:{ok:true, text:'', type:kind}, listeners:1, max:1, admin_enabled:false, gain:'auto',
+    wfm_rate:32000, wfm_ch:256000, upconverter_max_hz:30e6, rf_max:1766e6, emissoras:DEFAULT_EMISSORAS, eibi:''};
+}
+
+// ---------------------------------------------------------------- interface
+const scope = new Scope(), chv = new ChannelView(), demod = new Demod(16000);
+function setLed(id, st){ const e = $('led-' + id); if (e) e.className = 'led' + (st ? ' ' + st : ''); }
+function toast(text, lvl){ const d = document.createElement('div'); d.className = 'toast ' + (lvl || ''); d.textContent = text; $('toasts').appendChild(d); setTimeout(() => d.remove(), 6000); }
+
+function renderFreq(){
+  const s = String(Math.round(S.freq)).padStart(8, '0'), n = s.length; let html = '', lead = true;
+  for (let i = 0; i < n; i++){ const w = n - 1 - i; if (s[i] !== '0') lead = false; html += '<span class="dg' + (lead && w > 0 ? ' z' : '') + '" data-w="' + w + '">' + s[i] + '</span>'; if (w % 3 === 0 && w > 0) html += '<span class="dot">.</span>'; }
+  $('fdisp').innerHTML = html;
+  const [pl, ph] = passband(S.mode, S.bw[S.mode]), bw = S.bw[S.mode];
+  $('pb-txt').textContent = (bw >= 1000 ? (bw/1000).toLocaleString('pt-BR', {maximumFractionDigits:2}) + ' kHz' : bw + ' Hz') + ' (' + (pl >= 0 ? '+' : '') + pl + ' a ' + (ph >= 0 ? '+' : '') + ph + ' Hz)';
+  drawPbw();
+}
+function renderModes(){
+  $('modes').innerHTML = Object.keys(MODES).map(m => '<span class="chip' + (m === S.mode ? ' on' : '') + '" data-m="' + m + '">' + MODES[m].name + '</span>').join('');
+  $('bws').innerHTML = MODES[S.mode].bws.map(b => '<span class="chip' + (b === S.bw[S.mode] ? ' on' : '') + '" data-b="' + b + '">' + (b >= 1000 ? (b/1000).toLocaleString('pt-BR') + 'k' : b) + '</span>').join('');
+  $('step').innerHTML = STEPS.map(s => '<option value="' + s + '"' + (s === S.step ? ' selected' : '') + '>' + (s >= 1000 ? s/1000 + ' kHz' : s + ' Hz') + '</option>').join('');
+}
+// ---- largura do filtro: chips, controle arrastável no painel FILTRO e bordas da faixa laranja na cascata
+const BW_RANGE = {am:[2000,12000,100], usb:[300,4000,50], lsb:[300,4000,50], cw:[50,1500,10], nfm:[4000,15000,250]};
+const PBW_SPAN = {am:[-8000,8000], nfm:[-8000,8000], usb:[-1000,4500], lsb:[-4500,1000], cw:[-1000,1000]};
+try { const sb = JSON.parse(localStorage.getItem('ifsc-sdr-bw') || 'null'); if (sb) for (const k in BW_RANGE) if (isFinite(sb[k])) S.bw[k] = clamp(+sb[k], BW_RANGE[k][0], BW_RANGE[k][1]); } catch (e) {}
+// largura a partir de uma frequência relativa à sintonia (a borda de fora vai para onde está o mouse)
+// borda de fora da faixa de passagem perto de df (Hz relativos à sintonia), com tolerância tol em Hz
+function outerEdgeNear(df, tol){
+  if (!BW_RANGE[S.mode]) return false; const [pl, ph] = passband(S.mode, S.bw[S.mode]);
+  const edges = S.mode === 'usb' ? [ph] : S.mode === 'lsb' ? [pl] : [pl, ph];
+  return edges.some(e => Math.abs(df - e) <= tol);
+}
+function bwFromEdge(df){ const m = S.mode; return m === 'usb' ? df - 300 : m === 'lsb' ? -df - 300 : 2*Math.abs(df); }
+function setBw(bw){
+  const r = BW_RANGE[S.mode]; if (!r) return;
+  bw = clamp(Math.round(bw/r[2])*r[2], r[0], r[1]); if (bw === S.bw[S.mode]) return;
+  S.bw[S.mode] = bw; demod.set(S.mode, bw);
+  document.querySelectorAll('#bws .chip').forEach(c => c.classList.toggle('on', +c.dataset.b === bw));
+  renderFreq(); scope.drawOverlay(); scope.drawSpectrum(); if (chv.last && !chv.real) chv.drawSpec(chv.last);
+  clearTimeout(setBw.t); setBw.t = setTimeout(() => { try { localStorage.setItem('ifsc-sdr-bw', JSON.stringify(S.bw)); } catch (e) {} }, 400);
+}
+function drawPbw(){
+  const c = $('pbw'), d = window.devicePixelRatio || 1, W = Math.round(c.clientWidth*d), H = Math.round(c.clientHeight*d); if (!W) return;
+  if (c.width !== W || c.height !== H){ c.width = W; c.height = H; }
+  const ctx = c.getContext('2d'); ctx.fillStyle = '#030506'; ctx.fillRect(0, 0, W, H);
+  ctx.font = (9.5*d) + 'px ' + getComputedStyle(document.body).fontFamily; ctx.textBaseline = 'bottom';
+  if (S.mode === 'wfm'){ ctx.fillStyle = '#7d9aa0'; ctx.textAlign = 'center'; ctx.fillText('WFM: filtro fixo de 200 kHz, demodulado na estação', W/2, H/2 + 5*d); ctx.textAlign = 'left'; c.style.cursor = 'default'; return; }
+  c.style.cursor = 'ew-resize';
+  const [a, b] = PBW_SPAN[S.mode], xOf = f => (f - a)/(b - a)*W, [pl, ph] = passband(S.mode, S.bw[S.mode]);
+  const st = (b - a) > 8000 ? 2000 : (b - a) > 3000 ? 1000 : 250;
+  for (let f = Math.ceil(a/st)*st; f <= b; f += st){ const x = Math.round(xOf(f)) + 0.5; ctx.strokeStyle = '#1d2a30'; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H - 12*d); ctx.stroke(); ctx.fillStyle = '#4f6369'; ctx.textAlign = 'center'; ctx.fillText(f === 0 ? '0' : (f/1000).toLocaleString('pt-BR') + 'k', clamp(x, 11*d, W - 11*d), H - 1*d); }
+  const xa = xOf(pl), xb = xOf(ph), y0 = 6*d, y1 = H - 14*d;
+  ctx.fillStyle = '#ffb34740'; ctx.fillRect(xa, y0, xb - xa, y1 - y0);
+  ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 2*d; ctx.beginPath(); ctx.moveTo(xa, y0); ctx.lineTo(xa, y1); ctx.moveTo(xb, y0); ctx.lineTo(xb, y1); ctx.stroke();
+  ctx.fillStyle = '#ffb347'; for (const x of [xa, xb]) ctx.fillRect(x - 3*d, (y0 + y1)/2 - 7*d, 6*d, 14*d);
+  const x0 = xOf(0); ctx.strokeStyle = '#43d17a'; ctx.lineWidth = d; ctx.setLineDash([3*d, 3*d]); ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0, y1); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#e6ede9'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const bw = S.bw[S.mode];
+  ctx.fillText(bw >= 1000 ? (bw/1000).toLocaleString('pt-BR', {maximumFractionDigits:2}) + ' kHz' : bw + ' Hz', clamp((xa + xb)/2, 30*d, W - 30*d), (y0 + y1)/2); ctx.textAlign = 'left';
+}
+// em 1× a faixa SSB tem uns 2 pixels na cascata grande: ao pegar o controle, aproxima a cascata para a largura aparecer
+function zoomForFilter(){
+  const r = BW_RANGE[S.mode]; if (!r || !scope.W) return;
+  const span = S.mode === 'usb' || S.mode === 'lsb' ? r[1] + 300 : r[1], hzpx = scope.d/scope.W*(S.fs/S.zoom);
+  if (S.bw[S.mode]/hzpx >= 24) return;
+  let z = S.zoom; while (z < 64 && span*6 < S.fs/z) z *= 2;
+  if (z > S.zoom){ setZoom(z); if (!zoomForFilter.told){ zoomForFilter.told = true; toast('cascata aproximada para mostrar a largura do filtro; o botão 1× volta ao normal'); } }
+}
+(function(){
+  const c = $('pbw'); let dn = false;
+  const at = ev => { const r = c.getBoundingClientRect(), [a, b] = PBW_SPAN[S.mode] || [0, 1]; return a + (ev.clientX - r.left)/r.width*(b - a); };
+  c.addEventListener('pointerdown', ev => { if (S.mode === 'wfm') return; dn = true; c.setPointerCapture(ev.pointerId); zoomForFilter(); setBw(bwFromEdge(at(ev))); });
+  c.addEventListener('pointermove', ev => { if (dn) setBw(bwFromEdge(at(ev))); });
+  c.addEventListener('pointerup', () => { dn = false; }); c.addEventListener('pointercancel', () => { dn = false; });
+  c.addEventListener('wheel', ev => { if (S.mode === 'wfm') return; ev.preventDefault(); zoomForFilter(); const r = BW_RANGE[S.mode]; setBw(S.bw[S.mode] + (ev.deltaY < 0 ? 1 : -1)*r[2]*(ev.shiftKey ? 1 : 2)); }, {passive:false});
+  new ResizeObserver(drawPbw).observe(c);
+})();
+function setMode(m, keepStep){
+  if (!MODES[m]) return; const was = S.mode; S.mode = m; if (!keepStep) S.step = MODES[m].step;
+  if (m !== 'wfm') demod.set(m, S.bw[m]);
+  if (REC.on && (was === 'wfm') !== (m === 'wfm')) REC.stop();
+  const [lo, hi] = windowRange(); S.freq = clamp(S.freq, lo, hi);
+  renderModes(); renderFreq(); scope.drawOverlay(); scope.drawSpectrum(); updateHash();
+  if (S.src) S.src.tune(S.freq, S.mode);
+  if (DEC.kind === 'cw' && m === 'cw') DEC.setF0(S.pitch);
+}
+function margin(){ return S.mode === 'wfm' ? S.wfmCh/2 : S.chRate/2; }
+function windowRange(){ const half = S.fs/2 - margin(); return [S.center - half, S.center + half]; }
+function tuneTo(f, quiet, fine){
+  const [lo, hi] = windowRange(); f = clamp(Math.round(f), lo, hi); S.freq = f;
+  if (S.src && !quiet) S.src.tune(f, S.mode);
+  const [a, b] = scope.view(), m = (b - a)*0.05;
+  if (f < a + m || f > b - m){ S.vc = f; scope.remap(); scope.redrawAll(); scope.drawScale(); }
+  if (!fine){ S.fineBase = f; $('fine').value = 0; $('fine-v').textContent = '0 Hz'; }
+  renderFreq(); scope.drawOverlay(); scope.drawSpectrum(); updateHash();
+}
+// ajuste fino: controle deslizante de ±2 kHz em torno do último ponto, arrasto e roda no quadro do canal
+function fineTune(df){
+  const f = S.freq + df; let off = f - S.fineBase;
+  if (Math.abs(off) > 2000){ S.fineBase = Math.round(f); off = 0; }
+  tuneTo(f, false, true); $('fine').value = Math.round(off); $('fine-v').textContent = (off >= 0 ? '+' : '') + Math.round(off) + ' Hz';
+}
+function tuneClick(fc){
+  const [pl, ph] = passband(S.mode, S.bw[S.mode]), sn = MODES[S.mode].snap;
+  tuneTo(Math.round((fc - (pl + ph)/2)/sn)*sn);
+}
+// frequência fora da janela: procura uma banda que a contenha e pede a troca
+function gotoFreq(f, mode){
+  if (mode && MODES[mode]) setMode(mode);
+  const [lo, hi] = windowRange();
+  if (f >= lo && f <= hi){ tuneTo(f); return; }
+  if (!S.src){ return; }
+  const half = S.fs/2 - margin(), p = S.presets.filter(x => Math.abs(f - x.center) <= half).sort((x, y) => Math.abs(f - x.center) - Math.abs(f - y.center))[0];
+  if (p) S.src.preset(p.id, f); else S.src.jump(Math.round(f/1e3)*1e3 + 100e3, f);
+}
+let hashT = null;
+function updateHash(){
+  clearTimeout(hashT); hashT = setTimeout(() => {
+    const h = '#f=' + (S.freq/1e3).toFixed(2).replace(/\.?0+$/, '') + '&m=' + S.mode;
+    if (location.hash !== h) history.replaceState(null, '', location.pathname + location.search + h);
+  }, 400);
+}
+function askBand(ph, others){
+  const [lo, hi] = windowRange();
+  $('ask-text').textContent = 'Ele aponta para ' + (ph.f < 30e6 ? kHz(ph.f, 1) + ' kHz' : MHz(ph.f, 3) + ' MHz') + (ph.m ? ' (' + ph.m.toUpperCase() + ')' : '') +
+    ', fora da janela atual (' + MHz(lo, 2) + ' a ' + MHz(hi, 2) + ' MHz), que ' + (others === 1 ? 'outra pessoa está' : others + ' outras pessoas estão') +
+    ' ouvindo agora. Trocar a banda muda a janela de todos.';
+  $('ask-band').style.display = 'block';
+  $('ask-go').onclick = () => { $('ask-band').style.display = 'none'; gotoFreq(ph.f, ph.m); };
+  $('ask-stay').onclick = () => { $('ask-band').style.display = 'none'; };
+}
+function parseHash(){
+  const m = /f=([\d.,]+)/.exec(location.hash), md = /m=(\w+)/.exec(location.hash);
+  if (!m) return null; const f = parseFloat(m[1].replace(',', '.'))*1e3;
+  return isFinite(f) && f > 0 ? {f, m: md && MODES[md[1]] ? md[1] : null} : null;
+}
+function syncWfSliders(){ $('wf-min').value = S.wfMin; $('wf-max').value = S.wfMax; $('wf-min-v').textContent = S.wfMin + ' dB'; $('wf-max-v').textContent = S.wfMax + ' dB'; }
+function updateWindowInfo(){
+  const [lo, hi] = [S.center - S.fs/2, S.center + S.fs/2];
+  $('t-win').textContent = MHz(lo, 2) + ' a ' + MHz(hi, 2);
+  const useUp = S.up && S.center < S.upMax, useDs = S.ds && S.center < 28.8e6, rf = useUp ? S.up + S.center : S.center;
+  const v4 = /V4/.test((S.station && S.station.receiver) || '') || ($('usb-hf').value === 'none' && S.kind === 'usb');
+  $('t-win-u').textContent = 'MHz' + (useUp ? '; dongle em ' + MHz(rf, 3) + ' MHz (upconverter, LO ' + MHz(S.up, 0) + ')' : useDs ? '; amostragem direta' : S.center >= 28.8e6 ? '; dongle sintonizando direto' : v4 ? '; HF pelo upconverter interno do V4' : '');
+  $('zoom-txt').textContent = 'zoom ' + S.zoom + '×, ' + (S.fs/S.zoom >= 1e6 ? MHz(S.fs/S.zoom, 2) + ' MHz' : kHz(S.fs/S.zoom, 0) + ' kHz');
+  renderPresets(); bpMark();
+}
+function bandGroup(c){ return c < 3e6 ? 'MF' : c < 30e6 ? 'HF' : c < 300e6 ? 'VHF' : 'UHF'; }
+function renderPresets(){
+  const chip = p => '<span class="chip' + (Math.abs(p.center - S.center) < 1 ? ' on' : '') + '" data-p="' + esc(p.id) + '" title="' + MHz(p.center - S.fs/2, 3) + ' a ' + MHz(p.center + S.fs/2, 3) + ' MHz">' + esc(p.name) + '</span>';
+  $('presets').innerHTML = BP_ROWS.map(r => { const ps = S.presets.filter(p => bandGroup(p.center) === r.g); return '<div class="pgrp"><button class="pgl" data-g="' + r.g + '" title="Abrir a janela no começo da faixa ' + r.g + ' (' + fmtStart(r) + ')">' + r.g + '</button><div class="chips">' + ps.map(chip).join('') + '</div></div>'; }).join('');
+  const pol = {anyone:'Qualquer ouvinte pode trocar a banda' + (S.cooldown ? '; com outras pessoas ouvindo, há uma espera de ' + S.cooldown + ' s entre trocas.' : '.'), alone:'A banda só pode ser trocada por quem estiver sozinho na estação.', admin:'Nesta estação só o administrador troca a banda.', nobody:'A banda desta estação é fixa.'};
+  $('policy-txt').textContent = S.kind === 'remote' ? (pol[S.policy] || '') : 'Fonte local: a troca de banda é imediata.';
+}
+function renderBookmarks(){
+  $('bookmarks').innerHTML = S.bookmarks.map((b, i) => '<div data-i="' + i + '"><span class="f">' + kHz(b.freq, 1) + '</span><span>' + esc(b.name) + '</span><span class="m">' + esc((b.mode || '').toUpperCase()) + '</span></div>').join('');
+}
+function renderStation(){
+  const st = S.station || {}, rows = [['estação', st.name], ['indicativo', st.callsign], ['local', st.location], ['locator', st.locator], ['antena', st.antenna], ['receptor', st.receiver], ['responsável', st.operator], ['nota', st.note],
+    ['fonte', (S.srcOk ? '<span class="ok">● </span>' : '<span class="bad">● </span>') + esc(S.srcText)], ['amostragem', (S.fs/1e6).toLocaleString('pt-BR') + ' MS/s, canal de ' + S.chRate/1e3 + ' kHz por ouvinte'],
+    ['versão', S.kind === 'remote' ? 'servidor ' + esc(S.ver || '?') + ', página ' + APP_VERSION : 'página ' + APP_VERSION]];
+  $('st-info').innerHTML = rows.filter(r => r[1] != null && r[1] !== '').map(r => '<span>' + r[0] + '</span><span>' + (r[0] === 'fonte' || r[0] === 'amostragem' || r[0] === 'versão' ? r[1] : esc(r[1])) + '</span>').join('');
+}
+
+// ---- tratadores comuns às três fontes
+const H = {
+  json(j){
+    if (j.t === 'hello'){
+      S.hello = true; S.ver = j.v; S.myId = j.id; S.station = j.station || {}; S.fs = j.fs; S.center = j.center; S.vc = j.center; S.chRate = j.ch_rate;
+      S.presets = j.presets && j.presets.length ? j.presets : DEFAULT_PRESETS; S.bookmarks = j.bookmarks || []; S.preset = j.preset || '';
+      S.policy = j.band_change || 'anyone'; S.cooldown = j.cooldown || 0; S.up = j.upconverter_hz || 0; S.ds = j.direct_sampling || 0;
+      S.listeners = j.listeners || 1; S.max = j.max || 0; S.srcOk = j.src ? j.src.ok : false; S.srcText = j.src ? j.src.text : ''; S.gain = j.gain;
+      S.wfmRate = j.wfm_rate || 32000; S.wfmCh = j.wfm_ch || 256000; S.upMax = j.upconverter_max_hz || 30e6; S.rfMax = j.rf_max || 1766e6;
+      S.emissoras = j.emissoras && j.emissoras.length ? j.emissoras : DEFAULT_EMISSORAS; S.eibiSrv = j.eibi || ''; EMI.rows = [];
+      setLed('sdr', S.srcOk ? 'ok' : 'bad'); $('off-banner').style.display = 'none';
+      demod.setRate(S.chRate); AUDIO.setRate(S.chRate); $('adm').classList.toggle('hide', !j.admin_enabled);
+      scope.remap(); scope.clear(); scope.drawScale(); updateWindowInfo(); renderBookmarks(); renderStation(); requestSked();
+      const ph = S.pendingHash, [wl0, wh0] = windowRange(); S.pendingHash = null;
+      // link com frequência fora da janela: só troca sozinho se ninguém mais estiver ouvindo; senão pergunta antes
+      const others = S.kind === 'remote' ? Math.max(0, (S.listeners || 1) - 1) : 0;
+      if (ph && (others === 0 || (ph.f >= wl0 && ph.f <= wh0))){ setTimeout(() => gotoFreq(ph.f, ph.m), 50); }
+      else {
+        if (ph) askBand(ph, others);
+        // começa onde o servidor vai colocar o ouvinte (frequência padrão da banda), sem disputar com o 'tuned'
+        const p = S.presets.find(x => x.id === S.preset), [lo, hi] = windowRange();
+        S.freq = p && p.freq >= lo && p.freq <= hi ? p.freq : S.center;
+        if (p && p.mode) setMode(p.mode); else tuneTo(S.freq, true);
+      }
+    } else if (j.t === 'tuned'){ S.freq = j.f; tuneTo(j.f, true); }
+    else if (j.t === 'center'){
+      S.center = j.center; S.preset = j.preset || ''; S.vc = j.center; scope.remap(); scope.clear(); scope.drawScale(); updateWindowInfo(); AUDIO.flush(); EMI.rows = []; requestSked();
+      if (j.by !== S.myId && j.by !== 'local') toast('outro ouvinte trocou a banda para ' + MHz(j.center - S.fs/2, 2) + ' a ' + MHz(j.center + S.fs/2, 2) + ' MHz', 'w');
+      if (S.wantMode && performance.now() - S.wantMode.t < 4000 && (j.by === S.myId || j.by === 'local')) setMode(S.wantMode.m);
+      S.wantMode = null;
+    }
+    else if (j.t === 'users'){ S.users = j.u || []; S.listeners = j.n; scope.drawOverlay(); updateUsers(); }
+    else if (j.t === 'src'){ S.srcOk = j.ok; S.srcText = j.text; setLed('sdr', j.ok ? 'ok' : 'bad'); renderStation(); if (!j.ok) toast('estação: ' + j.text, 'w'); }
+    else if (j.t === 'msg'){ toast(j.text, j.lvl === 'w' ? 'w' : ''); }
+    else if (j.t === 'full'){ toast('a estação está lotada (' + j.max + ' ouvintes). Tente daqui a pouco.', 'e'); }
+    else if (j.t === 'admin'){ S.admin = j.ok; $('adm-st').textContent = j.ok ? 'ok' : 'senha recusada'; $('adm-gain').disabled = !j.ok; }
+    else if (j.t === 'gain'){ S.gain = j.v; $('adm-gain').value = String(j.v); }
+    else if (j.t === 'sked'){ EMI.rows = j.rows || []; if (j.src) S.eibiSrv = j.src; renderEmi(); }
+  },
+  fft(u8, center, dbMin, dbStep){ scope.push(u8, center, dbMin, dbStep); },
+  iq(iq, f){
+    if (S.mode === 'wfm') return;
+    S.srvFreq = f; const off = S.freq - f; demod.shift = Math.abs(off) < 7000 ? off : 0;
+    AUDIO.setRate(S.chRate); chv.push(iq, f);
+    if (REC.on && REC.kind === 'iq') REC.push(iq, S.chRate);
+    const a = demod.process(iq);
+    if (REC.on && REC.kind === 'audio') REC.push(a, S.chRate);
+    DEC.feed(a); play(a);
+  },
+  audio(a, f, pw, rate){
+    if (S.mode !== 'wfm') return;
+    S.srvFreq = f; demod.power = pw; AUDIO.setRate(rate); chv.pushAudio(a, rate);
+    if (REC.on && REC.kind === 'audio') REC.push(a, rate);
+    play(a);
+  },
+  state(t){ $('t-link-u').textContent = t; },
+  offline(t){ $('off-text').textContent = t; $('off-banner').style.display = 'block'; },
+};
+function play(a){
+  if (!AUDIO.running) return;
+  const g = S.mute ? 0 : S.vol*S.vol*2; for (let i = 0; i < a.length; i++){ const v = a[i]*g; a[i] = v > 1 ? 1 : v < -1 ? -1 : v; }
+  AUDIO.push(a);
+}
+function updateUsers(){
+  const n = S.kind === 'remote' ? S.listeners : 1;
+  $('t-users').textContent = n + (S.max && S.kind === 'remote' ? ' / ' + S.max : '');
+  const others = S.users.filter(u => u[0] !== S.myId && u[1] != null).map(u => kHz(u[1], 1) + (u[2] ? ' ' + u[2].toUpperCase() : ''));
+  $('t-users-u').textContent = others.length ? 'outros em: ' + others.slice(0, 4).join(', ') + (others.length > 4 ? '...' : '') : S.kind === 'remote' ? 'só você agora' : 'fonte local';
+  $('top-users').textContent = S.kind === 'remote' && S.hello ? n + ' ouvinte' + (n === 1 ? '' : 's') : '';
+}
+
+function serverUrl(){ return S.url || ''; }
+// ordem: ?estacao=... no endereço, o que a pessoa salvou, a própria estação (se foi ela que serviu a página), DEFAULT_SERVER
+async function detectServer(){
+  const q = new URLSearchParams(location.search), p = q.get('estacao') || q.get('server');
+  if (p) return p;
+  let ls = null; try { ls = localStorage.getItem('ifsc-sdr-server'); } catch (e) {}
+  if (ls) return ls;
+  if (/^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname)){
+    try {
+      const r = await fetch(new URL('status.json', location.href), {cache:'no-store'});
+      if (r.ok){ const j = await r.json(); if (j && j.online){ const u = new URL('ws', location.href); u.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'; return u.href; } }
+    } catch (e) {}
+  }
+  return DEFAULT_SERVER;
+}
+async function useSource(kind){
+  if (S.src){ try { await S.src.stop(); } catch (e) {} S.src = null; }
+  S.kind = kind; S.hello = false; S.users = []; S.srcOk = false;
+  document.querySelectorAll('#srcsel .chip').forEach(c => c.classList.toggle('on', c.dataset.src === kind));
+  $('demo-banner').style.display = kind === 'demo' ? 'block' : 'none'; $('off-banner').style.display = 'none';
+  setLed('link', ''); setLed('sdr', ''); scope.clear(); AUDIO.flush(); updateUsers();
+  try {
+    if (kind === 'remote'){ const u = serverUrl(); $('srv-url').value = u; if (!u){ H.offline('nenhum endereço de estação configurado nesta página.'); return; } S.src = new RemoteSource(u, H); }
+    else if (kind === 'demo') S.src = new DemoSource(H);
+    else S.src = new UsbSource(H);
+    await S.src.start();
+  } catch (e) { toast(e.message || String(e), 'e'); setLed('link', 'bad'); if (kind === 'usb') S.src = null; }
+  renderPresets(); renderStation(); updateUsers();
+}
+
+// ---- eventos da cascata
+(function(){
+  let down = null;
+  const el = [$('wfov'), $('spec')];
+  for (const e of el){
+    e.addEventListener('pointerdown', ev => {
+      const r = e.getBoundingClientRect(), f = scope.fOf(ev.clientX - r.left), [pl, ph] = passband(S.mode, S.bw[S.mode]);
+      const tol = 6*scope.d/scope.W*(S.fs/S.zoom), edge = (ph - pl) >= 3*tol && outerEdgeNear(f - S.freq, tol);
+      down = {x:ev.clientX, vc:S.vc, moved:false, el:e, edge, pb: !edge && f >= S.freq + pl - tol && f <= S.freq + ph + tol, f0:S.freq};
+      e.setPointerCapture(ev.pointerId);
+    });
+    e.addEventListener('pointermove', ev => {
+      const r = e.getBoundingClientRect(), x = ev.clientX - r.left;
+      if (down){
+        const dx = ev.clientX - down.x; if (Math.abs(dx) > 3) down.moved = true;
+        const hzpx = scope.d/scope.W*(S.fs/S.zoom);
+        if (down.moved && down.edge){ setBw(bwFromEdge(scope.fOf(x) - S.freq)); }
+        else if (down.moved && down.pb){ tuneTo(down.f0 + dx*hzpx*(ev.shiftKey ? 0.1 : 1)); }
+        else if (down.moved && S.zoom > 1){ S.vc = down.vc - dx*hzpx*1; scope.remap(); requestRedraw(); }
+      }
+      scope.hover = scope.fOf(x); scope.drawOverlay();
+      if (!down){ const [pl, ph] = passband(S.mode, S.bw[S.mode]), tol = 6*scope.d/scope.W*(S.fs/S.zoom); e.style.cursor = (ph - pl) >= 3*tol && outerEdgeNear(scope.hover - S.freq, tol) ? 'col-resize' : scope.hover >= S.freq + pl - tol && scope.hover <= S.freq + ph + tol ? 'ew-resize' : 'crosshair'; }
+    });
+    e.addEventListener('pointerup', ev => { if (down && !down.moved){ const r = e.getBoundingClientRect(); tuneClick(scope.fOf(ev.clientX - r.left)); } down = null; });
+    e.addEventListener('pointerleave', () => { scope.hover = null; scope.drawOverlay(); });
+    e.addEventListener('pointercancel', () => { down = null; });
+    let acc = 0;
+    e.addEventListener('wheel', ev => {
+      ev.preventDefault(); acc += ev.deltaY; if (Math.abs(acc) < 40) return;
+      const r = e.getBoundingClientRect(), x = ev.clientX - r.left, fm = scope.fOf(x), z = clamp(acc < 0 ? S.zoom*2 : S.zoom/2, 1, 64); acc = 0;
+      if (z === S.zoom) return; S.zoom = z; S.vc = fm - (x/r.width - 0.5)*(S.fs/z); scope.remap(); scope.redrawAll(); scope.drawScale(); scope.drawSpectrum(); scope.drawOverlay(); updateWindowInfo();
+    }, {passive:false});
+  }
+  let pend = false;
+  window.requestRedraw = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; scope.redrawAll(); scope.drawScale(); scope.drawSpectrum(); scope.drawOverlay(); }); };
+})();
+function setZoom(z){ S.zoom = clamp(z, 1, 64); S.vc = S.freq; scope.remap(); scope.redrawAll(); scope.drawScale(); scope.drawSpectrum(); scope.drawOverlay(); updateWindowInfo(); }
+$('z-in').onclick = () => setZoom(S.zoom*2); $('z-out').onclick = () => setZoom(S.zoom/2); $('z-1').onclick = () => setZoom(1);
+for (const el of [$('chspec'), $('chwf')]){
+  let dn = null;
+  const rel = ev => { const r = el.getBoundingClientRect(); return {df:((ev.clientX - r.left)/r.width - 0.5)*S.chRate + (chv.center || S.freq) - S.freq, tol:6*S.chRate/r.width}; };
+  el.addEventListener('pointerdown', ev => { if (chv.real) return; const q = rel(ev); dn = {x:ev.clientX, last:ev.clientX, moved:false, edge:outerEdgeNear(q.df, q.tol)}; el.setPointerCapture(ev.pointerId); });
+  el.addEventListener('pointermove', ev => {
+    if (!dn){ if (!chv.real){ const q = rel(ev); el.style.cursor = outerEdgeNear(q.df, q.tol) ? 'col-resize' : 'crosshair'; } return; }
+    if (Math.abs(ev.clientX - dn.x) > 3) dn.moved = true;
+    if (dn.edge){ if (dn.moved) setBw(bwFromEdge(rel(ev).df)); return; }
+    const dx = ev.clientX - dn.last; if (dn.moved && dx){ const r = el.getBoundingClientRect(); fineTune(dx*S.chRate/r.width*(ev.shiftKey ? 0.1 : 1)); dn.last = ev.clientX; }
+  });
+  el.addEventListener('pointerup', ev => {
+    if (dn && !dn.moved && !dn.edge){ const r = el.getBoundingClientRect(), df = ((ev.clientX - r.left)/r.width - 0.5)*S.chRate, [pl, ph] = passband(S.mode, S.bw[S.mode]); fineTune(S.srvFreq + df - (S.mode === 'cw' ? 0 : (pl + ph)/2) - S.freq); }
+    dn = null;
+  });
+  el.addEventListener('pointercancel', () => { dn = null; });
+  el.addEventListener('wheel', ev => { if (chv.real) return; ev.preventDefault(); const st = ev.shiftKey ? 1 : ev.ctrlKey ? 100 : 10; fineTune(ev.deltaY < 0 ? st : -st); }, {passive:false});
+}
+$('fine').oninput = ev => { const v = +ev.target.value; tuneTo(S.fineBase + v, false, true); $('fine-v').textContent = (v >= 0 ? '+' : '') + v + ' Hz'; };
+$('fine-0').onclick = () => tuneTo(S.fineBase);
+
+// ---- dígitos da frequência
+$('fdisp').addEventListener('wheel', ev => { const d = ev.target.closest('.dg'); if (!d) return; ev.preventDefault(); const w = Math.pow(10, +d.dataset.w); gotoFreq(S.freq + (ev.deltaY < 0 ? w : -w)); }, {passive:false});
+$('fdisp').addEventListener('click', ev => { const d = ev.target.closest('.dg'); if (!d) return; const r = d.getBoundingClientRect(), w = Math.pow(10, +d.dataset.w); gotoFreq(S.freq + (ev.clientY < r.top + r.height/2 ? w : -w)); });
+$('fin').addEventListener('keydown', ev => { if (ev.key !== 'Enter') return; const v = parseFloat(ev.target.value.replace(',', '.')); if (isFinite(v) && v > 0){ gotoFreq(v*1e3); ev.target.value = ''; ev.target.blur(); } });
+
+// ---- controles
+$('modes').onclick = ev => { const c = ev.target.closest('.chip'); if (c) setMode(c.dataset.m); };
+$('bws').onclick = ev => { const c = ev.target.closest('.chip'); if (c) setBw(+c.dataset.b); };
+$('step').onchange = ev => { S.step = +ev.target.value; };
+$('pitch').onchange = ev => { S.pitch = clamp(+ev.target.value || 700, 200, 1500); };
+$('vol').oninput = ev => { S.vol = ev.target.value/100; $('vol-v').textContent = ev.target.value + '%'; };
+$('sql').oninput = ev => { S.sql = +ev.target.value; $('sql-v').textContent = S.sql <= -160 ? 'off' : S.sql + ' dB'; };
+$('agc').onchange = ev => { S.agc = ev.target.checked; $('mg-wrap').classList.toggle('hide', S.agc); };
+$('mgain').oninput = ev => { S.mgain = +ev.target.value; $('mgain-v').textContent = S.mgain + ' dB'; };
+// OUVIR liga o áudio; clicar de novo silencia (e o botão "mudo" e a barra de espaço ficam sincronizados com ele)
+function setMute(m){
+  S.mute = m; $('btn-mute').classList.toggle('on', m); $('btn-mute').style.color = m ? 'var(--rd)' : '';
+  const b = $('btn-listen'), live = AUDIO.running && !m;
+  b.classList.toggle('on', live); b.textContent = live ? (b.matches(':hover') ? '■ SILENCIAR' : '♪ OUVINDO') : '▶ OUVIR';
+  b.title = live ? 'Clique para silenciar' : 'Clique para ouvir';
+  if (AUDIO.running) setLed('audio', m ? '' : 'ok');
+}
+$('btn-mute').onclick = () => setMute(!S.mute);
+$('btn-listen').addEventListener('mouseenter', () => { if ($('btn-listen').classList.contains('on')) $('btn-listen').textContent = '■ SILENCIAR'; });
+$('btn-listen').addEventListener('mouseleave', () => { if ($('btn-listen').classList.contains('on')) $('btn-listen').textContent = '♪ OUVINDO'; });
+$('pal').onchange = ev => { S.pal = ev.target.value; scope.setLUT(); scope.redrawAll(); };
+$('wf-auto').onchange = ev => { S.auto = ev.target.checked; };
+$('wf-min').oninput = ev => { S.auto = false; $('wf-auto').checked = false; S.wfMin = Math.min(+ev.target.value, S.wfMax - 10); syncWfSliders(); scope.setLUT(); scope.redrawAll(); scope.drawSpectrum(); };
+$('wf-max').oninput = ev => { S.auto = false; $('wf-auto').checked = false; S.wfMax = Math.max(+ev.target.value, S.wfMin + 10); syncWfSliders(); scope.setLUT(); scope.redrawAll(); scope.drawSpectrum(); };
+$('btn-rec').onclick = () => REC.on ? REC.stop() : REC.start();
+async function listen(){
+  try { await AUDIO.start(); $('listen-ov').classList.add('hide'); setMute(false); }
+  catch (e) { toast('áudio: ' + e.message, 'e'); }
+}
+$('btn-listen').onclick = () => { if (AUDIO.running && !S.mute) setMute(true); else listen(); };
+$('listen-ov').querySelector('span').onclick = listen;
+$('srcsel').onclick = ev => { const c = ev.target.closest('.chip'); if (c) useSource(c.dataset.src); };
+$('presets').onclick = ev => { const g = ev.target.closest('.pgl'); if (g){ openBand(g.dataset.g); return; } const c = ev.target.closest('.chip'); if (!c || !S.src) return; const p = S.presets.find(x => x.id === c.dataset.p); S.wantMode = p && p.mode ? {m:p.mode, t:performance.now()} : null; S.src.preset(c.dataset.p); };
+$('bookmarks').onclick = ev => { const d = ev.target.closest('[data-i]'); if (!d) return; const b = S.bookmarks[+d.dataset.i]; gotoFreq(b.freq, b.mode); };
+$('btn-connect').onclick = async () => { const u = $('srv-url').value.trim(); try { if (u) localStorage.setItem('ifsc-sdr-server', u); else localStorage.removeItem('ifsc-sdr-server'); } catch (e) {} S.url = u || await detectServer(); useSource('remote'); };
+$('btn-retry').onclick = () => useSource('remote'); $('btn-off-demo').onclick = () => useSource('demo'); $('btn-off-usb').onclick = () => useSource('usb');
+$('btn-adm').onclick = () => { if (S.src && S.kind === 'remote') S.src.send({t:'admin', pw:$('adm-pw').value}); };
+const R820 = [0,0.9,1.4,2.7,3.7,7.7,8.7,12.5,14.4,15.7,16.6,19.7,20.7,22.9,25.4,28,29.7,32.8,33.8,36.4,37.2,38.6,40.2,42.1,43.4,43.9,44.5,48,49.6];
+const gainOpts = '<option value="auto">AGC</option>' + R820.map(g => '<option value="' + g + '">' + g.toFixed(1) + ' dB</option>').join('');
+$('adm-gain').innerHTML = gainOpts; $('usb-gain').innerHTML = gainOpts; $('usb-gain').value = '29.7';
+$('adm-gain').onchange = ev => { if (S.src) S.src.send({t:'gain', v:ev.target.value}); };
+$('usb-hf').onchange = ev => $('usb-lo-l').classList.toggle('hide', ev.target.value !== 'up');
+document.addEventListener('keydown', ev => {
+  if (ev.target.closest('input,select,textarea') || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  const k = ev.key, st = S.step*(ev.shiftKey ? 10 : 1);
+  if (k === 'ArrowRight'){ gotoFreq(S.freq + st); ev.preventDefault(); }
+  else if (k === 'ArrowLeft'){ gotoFreq(S.freq - st); ev.preventDefault(); }
+  else if (k === '+' || k === '='){ setZoom(S.zoom*2); } else if (k === '-'){ setZoom(S.zoom/2); }
+  else if (k === ' '){ $('btn-mute').click(); ev.preventDefault(); }
+  else if (k === 'r' || k === 'R'){ $('btn-rec').click(); }
+  else { const m = {a:'am', u:'usb', l:'lsb', c:'cw', f:'nfm', w:'wfm'}[k.toLowerCase()]; if (m) setMode(m); }
+});
+
+// ---- emissoras na janela: grade EiBi (estação ou CSV local), lista local e marcadores
+const EMI = {rows:[], file:null, fileName:''};
+const LANG = {E:'inglês', S:'espanhol', P:'português', F:'francês', A:'árabe', M:'mandarim', C:'chinês', R:'russo', G:'alemão', I:'italiano',
+  J:'japonês', K:'coreano', T:'tailandês', V:'vietnamita', HI:'híndi', IN:'indonésio', TU:'turco', FA:'persa', UK:'ucraniano', PL:'polonês',
+  RO:'romeno', HB:'hebraico', '-TS':'sinal horário', '-CW':'telegrafia', '-MX':'música', '-HF':'fax', '-TY':'RTTY', '-EC':'portadora'};
+function parseEibi(text){
+  const rows = [];
+  for (const line of text.split(/\r?\n/).slice(1)){
+    const p = line.split(';'); if (p.length < 7) continue;
+    const khz = parseFloat(p[0]), t = (p[1] || '').split('-');
+    if (!isFinite(khz) || t.length !== 2) continue;
+    const t0 = parseInt(t[0], 10), t1 = parseInt(t[1], 10); if (!isFinite(t0) || !isFinite(t1)) continue;
+    rows.push([khz, t0, t1, p[2].trim(), p[3].trim(), p[4].trim(), p[5].trim(), p[6].trim(), (p[7] || '').trim()]);
+  }
+  return rows.sort((a, b) => a[0] - b[0]);
+}
+const DAYNUM = {Mo:1, Tu:2, We:3, Th:4, Fr:5, Sa:6, Su:7};
+function dayOk(days, dow){
+  if (!days) return true;
+  if (/^[1-7]+$/.test(days)) return days.includes(String(dow));
+  let ok = false, any = false;
+  for (const part of days.split(/[,\s]+/)){
+    const m = /^(Mo|Tu|We|Th|Fr|Sa|Su)-(Mo|Tu|We|Th|Fr|Sa|Su)$/.exec(part);
+    if (m){ any = true; const a = DAYNUM[m[1]], b = DAYNUM[m[2]]; if (a <= b ? dow >= a && dow <= b : dow >= a || dow <= b) ok = true; continue; }
+    const mm = part.match(/Mo|Tu|We|Th|Fr|Sa|Su/g);
+    if (mm && mm.join('') === part){ any = true; if (mm.some(x => DAYNUM[x] === dow)) ok = true; }
+  }
+  return any ? ok : null;
+}
+function onAirNow(r, now){
+  const hm = now.getUTCHours()*100 + now.getUTCMinutes(), dow = ((now.getUTCDay() + 6) % 7) + 1, t0 = r[1], t1 = r[2];
+  const inT = t0 === t1 || (t0 === 0 && t1 >= 2400) || (t0 < t1 ? hm >= t0 && hm < t1 : hm >= t0 || hm < t1);
+  return inT && dayOk(r[3], dow) !== false;
+}
+function requestSked(){
+  if (S.kind === 'remote' && S.eibiSrv && S.src && S.src.send) S.src.send({t:'sked', lo:S.center - S.fs/2, hi:S.center + S.fs/2});
+  renderEmi();
+}
+function fmtF(f){ return f < 30e6 ? kHz(f, f % 1000 ? 1 : 0) + ' kHz' : MHz(f, 3) + ' MHz'; }
+function emiRows(){
+  const lo = S.center - S.fs/2, hi = S.center + S.fs/2, out = [], now = new Date();
+  const eibi = S.kind === 'remote' && S.eibiSrv ? EMI.rows : EMI.file ? EMI.file.filter(r => r[0]*1e3 >= lo && r[0]*1e3 <= hi) : [];
+  for (const r of eibi){
+    const t = String(r[1]).padStart(4, '0') + '-' + String(r[2]).padStart(4, '0');
+    out.push({f:r[0]*1e3, name:r[5], when:t + (r[3] ? ' ' + r[3] : ''), lang:LANG[r[6]] || r[6], itu:r[4], tgt:r[7], on:onAirNow(r, now), src:'EiBi', mode:'am'});
+  }
+  for (const e of S.emissoras) if (e.freq >= lo && e.freq <= hi) out.push({f:e.freq, name:e.name, when:'', lang:'', itu:'', tgt:'', on:null, src:e.fonte || 'local', mode:e.mode || 'wfm'});
+  for (const b of S.bookmarks) if (b.freq >= lo && b.freq <= hi) out.push({f:b.freq, name:b.name, when:'', lang:'', itu:'', tgt:'', on:null, src:'marcador', mode:b.mode});
+  return out.sort((a, b) => a.f - b.f);
+}
+function renderEmi(){
+  const all = emiRows(), now = $('emi-now').checked, q = $('emi-q').value.trim().toLowerCase();
+  S.onAir = all.filter(r => r.src === 'EiBi' && r.on).map(r => r.f);
+  let rows = now ? all.filter(r => r.on !== false) : all;
+  if (q) rows = rows.filter(r => (r.name + ' ' + r.lang + ' ' + r.itu + ' ' + r.tgt + ' ' + r.src).toLowerCase().includes(q));
+  const total = rows.length; rows = rows.slice(0, 400);
+  const nE = all.filter(r => r.src === 'EiBi').length, src = S.kind === 'remote' && S.eibiSrv ? S.eibiSrv + ' (pela estação)' : EMI.file ? 'EiBi do arquivo ' + EMI.fileName : 'sem grade de ondas curtas';
+  $('emi-src').textContent = src + '; ' + total + ' na lista' + (nE ? ', ' + S.onAir.length + ' de ' + nE + ' do EiBi no ar agora' : '');
+  if (!rows.length){
+    const hf = S.center < 30e6;
+    $('emi').innerHTML = '<div class="dim" style="padding:10px">Nenhuma emissora conhecida nesta janela' + (now && all.length ? ' no ar agora (desmarque o filtro para ver a grade toda)' : '') + '.' +
+      (hf && !nE ? ' Para a grade de ondas curtas, a estação baixa o EiBi sozinha; nos modos DEMO e MEU RTL-SDR, baixe o CSV em <a href="http://www.eibispace.de/" target="_blank" rel="noopener">eibispace.de</a> e use "carregar CSV do EiBi".' : '') + '</div>';
+  } else {
+    $('emi').innerHTML = '<table><tr><th>freq.</th><th>emissora</th><th>UTC e dias</th><th>idioma</th><th>país</th><th>alvo</th><th></th></tr>' + rows.map(r =>
+      '<tr data-f="' + r.f + '" data-m="' + esc(r.mode) + '"><td class="f">' + fmtF(r.f) + '</td><td class="n">' + esc(r.name) + ' <span class="src">' + esc(r.src) + '</span></td><td>' + esc(r.when) + '</td><td>' + esc(r.lang) + '</td><td>' + esc(r.itu) + '</td><td>' + esc(r.tgt) + '</td><td class="' + (r.on ? 'on' : 'off') + '" title="' + (r.on ? 'no ar agora pela grade' : r.on === false ? 'fora do horário' : '') + '">' + (r.on == null ? '' : '●') + '</td></tr>').join('') + '</table>';
+  }
+  scope.drawScale();
+}
+$('emi').onclick = ev => { const tr = ev.target.closest('tr[data-f]'); if (tr) gotoFreq(+tr.dataset.f, tr.dataset.m); };
+$('emi-now').onchange = renderEmi; $('emi-q').oninput = renderEmi;
+$('emi-file').onchange = async ev => {
+  const f = ev.target.files[0]; if (!f) return;
+  const rows = parseEibi(new TextDecoder('iso-8859-1').decode(await f.arrayBuffer()));
+  if (!rows.length){ toast('esse arquivo não parece um CSV do EiBi', 'e'); return; }
+  EMI.file = rows; EMI.fileName = f.name;
+  try { localStorage.setItem('ifsc-sdr-eibi', JSON.stringify({name:f.name, rows})); } catch (e) { toast('a grade vale só nesta sessão (sem espaço no navegador)', 'w'); }
+  toast(rows.length + ' entradas do EiBi carregadas', 'g'); renderEmi();
+};
+try { const e = JSON.parse(localStorage.getItem('ifsc-sdr-eibi') || 'null'); if (e && e.rows){ EMI.file = e.rows; EMI.fileName = e.name; } } catch (e) {}
+setInterval(renderEmi, 60000);
+
+// ---- quadros com altura ajustável pelo mouse (barras finas); duplo clique volta ao padrão
+function initResizers(){
+  const conf = {spec:{t:['spec'], min:60, max:500, after:() => scope.resize()}, wf:{t:['wf', 'wfov'], min:120, max:1400, after:() => scope.resize()},
+    chwf:{t:['chwf'], min:40, max:600}, 'dec-wf':{t:['dec-wf'], min:40, max:600}, 'dec-out':{t:['dec-out'], min:60, max:1200}, emi:{t:['emi'], min:80, max:1400}};
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem('ifsc-sdr-sizes') || '{}'); } catch (e) {}
+  const save = () => { try { localStorage.setItem('ifsc-sdr-sizes', JSON.stringify(saved)); } catch (e) {} };
+  for (const h of document.querySelectorAll('.rsz')){
+    const key = h.dataset.rs, c = conf[key]; if (!c) continue;
+    const els = c.t.map(id => $(id)), apply = v => { for (const e of els) e.style.height = v + 'px'; };
+    if (saved[key]) apply(saved[key]);
+    let y0 = null, h0 = 0, pend = false;
+    h.addEventListener('pointerdown', ev => { y0 = ev.clientY; h0 = els[0].getBoundingClientRect().height; h.setPointerCapture(ev.pointerId); h.classList.add('on'); document.body.classList.add('dragging'); ev.preventDefault(); });
+    h.addEventListener('pointermove', ev => {
+      if (y0 == null) return; const v = Math.round(clamp(h0 + ev.clientY - y0, c.min, c.max)); apply(v); saved[key] = v;
+      if (c.after && !pend){ pend = true; requestAnimationFrame(() => { pend = false; c.after(); }); }
+    });
+    const end = () => { if (y0 == null) return; y0 = null; h.classList.remove('on'); document.body.classList.remove('dragging'); save(); };
+    h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
+    h.addEventListener('dblclick', () => { for (const e of els) e.style.height = ''; delete saved[key]; save(); if (c.after) c.after(); });
+  }
+  // bordas verticais: largura entre dois quadros lado a lado
+  for (const h of document.querySelectorAll('.vrsz')){
+    const grid = h.parentElement, left = h.previousElementSibling, key = 'v-' + h.dataset.vs;
+    if (saved[key]) grid.style.setProperty('--split', saved[key] + 'px');
+    let x0 = null, w0 = 0;
+    h.addEventListener('pointerdown', ev => { x0 = ev.clientX; w0 = left.getBoundingClientRect().width; h.setPointerCapture(ev.pointerId); h.classList.add('on'); document.body.classList.add('dragging'); ev.preventDefault(); });
+    h.addEventListener('pointermove', ev => {
+      if (x0 == null) return;
+      const v = Math.round(clamp(w0 + ev.clientX - x0, 220, grid.getBoundingClientRect().width - 13 - 220));
+      grid.style.setProperty('--split', v + 'px'); saved[key] = v;
+    });
+    const end = () => { if (x0 == null) return; x0 = null; h.classList.remove('on'); document.body.classList.remove('dragging'); save(); };
+    h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
+    h.addEventListener('dblclick', () => { grid.style.removeProperty('--split'); delete saved[key]; save(); });
+  }
+  scope.resize();
+}
+// ---- blocos recolhíveis: DESCRIPTION, DECODIFICADOR, BANDAS, ESTACAO e MANUAL (o estado fica salvo neste navegador)
+const OPEN_DEF = {'man-desc':false, 'dec-body':false, 'bd-body':false, 'st-body':false, 'man-body':false};
+let OPEN = {}; try { OPEN = JSON.parse(localStorage.getItem('ifsc-sdr-open') || '{}'); } catch (e) {}
+function toggle(id, force, init){
+  const b = $(id); if (!b) return;
+  const open = force != null ? force : b.classList.contains('hide'); b.classList.toggle('hide', !open);
+  if (id === 'man-desc'){ document.querySelectorAll('.man-desc-x').forEach(x => x.classList.toggle('hide', !open)); document.querySelector('.man .hint').classList.toggle('hide', open); document.querySelector('.man .tog').classList.toggle('open', open); }
+  const car = document.querySelector('h2[data-tog="' + id + '"] .car'); if (car) car.textContent = open ? '▾ clique para fechar' : '▸ clique para abrir';
+  if (!init){ OPEN[id] = open; try { localStorage.setItem('ifsc-sdr-open', JSON.stringify(OPEN)); } catch (e) {} }
+  if (open && id === 'bd-body') requestAnimationFrame(bpLayoutAll);
+}
+document.querySelectorAll('[data-tog]').forEach(el => el.addEventListener('click', () => toggle(el.dataset.tog)));
+document.querySelectorAll('nav a').forEach(a => a.addEventListener('click', () => { const h = document.querySelector(a.getAttribute('href')); if (h && h.dataset.tog) toggle(h.dataset.tog, true); }));
+
+// ---- quadro de faixas: caixas no estilo dos quadros de atribuição, com legenda embaixo
+const nf = (v, d = 3) => v.toLocaleString('pt-BR', {useGrouping:false, maximumFractionDigits:d});
+function fmtRange(a, b, unit, bare){ return unit === 'kHz' ? nf(a/1e3, 1) + ' - ' + nf(b/1e3, 1) + (bare ? '' : ' kHz') : nf(a/1e6) + ' - ' + nf(b/1e6) + (bare ? '' : ' MHz'); }
+function fmtStart(r){ return r.start < 1e6 ? nf(r.start/1e3) + ' kHz' : nf(r.start/1e6) + ' MHz'; }
+function modeFor(svc, f){
+  if (svc === 'bc') return f >= 76e6 && f < 108e6 ? 'wfm' : 'am';
+  if (svc === 'ham') return f < 10e6 ? 'lsb' : f < 54e6 ? 'usb' : 'nfm';
+  if (svc === 'aer') return f >= 108e6 && f < 137e6 ? 'am' : f < 30e6 ? 'usb' : 'nfm';
+  if (svc === 'mar') return f < 30e6 ? 'usb' : 'nfm';
+  if (svc === 'std' || svc === 'cb') return 'am';
+  return 'nfm';
+}
+// abre a janela de 2 MHz começando em 'a' (ou só sintoniza, se a faixa já cabe na janela atual)
+function openAt(a, b, svc, mode){
+  const top = Math.min(S.rfMax || V4_MAX, V4_MAX), lo = Math.max(a, V4_MIN);
+  if (lo >= top){ toast('fora do alcance do RTL-SDR (500 kHz a 1,766 GHz)', 'w'); return; }
+  if (!S.src){ toast('escolha uma fonte primeiro (ESTAÇÃO, DEMO ou MEU RTL-SDR)', 'w'); return; }
+  const m = mode || modeFor(svc, lo); setMode(m);
+  const off = m === 'wfm' ? 100e3 : lo < 30e6 ? 5e3 : 25e3, f = Math.round((lo + off)/1e3)*1e3;
+  const [wl, wh] = windowRange(), end = Math.min(b, lo + S.fs - 2*margin());
+  if (f >= wl && f <= wh && end <= wh + 1){ tuneTo(f); return; }
+  const c = Math.round(clamp(lo - margin() - 10e3 + S.fs/2, S.fs/2, top - S.fs/2));
+  S.src.jump(c, f);
+}
+function openBand(g){ const r = BP_ROWS.find(x => x.g === g); if (r) openAt(r.start, r.start + S.fs, 'band', r.mode); }
+// propagação ionosférica (regra geral) para radiodifusão, radioamador e PX até 30 MHz: 'n' noite, 'b' dia e noite, 'd' dia
+function propOf(a, b, svc){
+  if (!(svc === 'bc' || svc === 'ham' || svc === 'cb') || b > 30e6) return '';
+  const m = (a + b)/2; return m < 7e6 ? 'n' : m < 13e6 ? 'b' : 'd';
+}
+const PROP_ICON = {d:'☼', n:'☾', b:'☼☾'};
+const PROP_TXT = {d:'melhor de dia (a camada F2 reflete as frequências altas)', n:'melhor à noite (de dia a camada D absorve)', b:'de dia e de noite (de dia mais perto, à noite mais longe)'};
+// período agora na estação (IFSC São José): elevação do Sol pela aproximação usual do almanaque
+const QTH = {lat:-27.608, lon:-48.633};
+function sunElev(t, lat, lon){
+  const rad = Math.PI/180, d = t/86400000 - 10957.5, g = (357.529 + 0.98560028*d)*rad, q = 280.459 + 0.98564736*d;
+  const L = (q + 1.915*Math.sin(g) + 0.020*Math.sin(2*g))*rad, e = (23.439 - 0.00000036*d)*rad;
+  const ra = Math.atan2(Math.cos(e)*Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e)*Math.sin(L));
+  const gmst = ((18.697374558 + 24.06570982441908*d) % 24 + 24) % 24, H = (gmst*15 + lon)*rad - ra;
+  return Math.asin(Math.sin(lat*rad)*Math.sin(dec) + Math.cos(lat*rad)*Math.cos(dec)*Math.cos(H))/rad;
+}
+function propNow(){
+  const el = sunElev(Date.now(), QTH.lat, QTH.lon), per = el > 6 ? 'd' : el < -6 ? 'n' : 'g';
+  document.querySelectorAll('.bpp').forEach(x => x.classList.toggle('now', per === 'g' || x.dataset.p === 'b' || x.dataset.p === per));
+  const t = per === 'd' ? 'agora é dia na estação ☼' : per === 'n' ? 'agora é noite na estação ☾' : 'agora é nascer ou pôr do sol na estação (linha cinza): ☼ e ☾ podem abrir';
+  ['bp-now', 'bp-now2'].forEach(id => { const x = $(id); if (x) x.textContent = t; });
+}
+setInterval(propNow, 60000);
+function renderBandplan(){
+  let html = '';
+  BP_ROWS.forEach((r, ri) => {
+    const cols = [], lo = r.g === 'HF' ? 3e6 : r.main[0][0];
+    let prev = lo;
+    for (const e of r.main){
+      if (e[0] > prev + 1) cols.push({gap:true, a:prev, b:e[0], w:.35});
+      cols.push({a:e[0], b:e[1], svc:e[2], lbl:e[3], d:e[4], w:e[5] || 1}); prev = Math.max(prev, e[1]);
+    }
+    if (r.g === 'HF' && prev < 30e6) cols.push({gap:true, a:prev, b:30e6, w:.35});
+    const units = cols.reduce((t, c) => t + c.w, 0);
+    html += '<div class="bprow"><div class="bphead"><button class="bpgo" data-g="' + r.g + '" title="Abrir a janela no começo da faixa">' + r.title + '</button><span>' + r.span +
+      '</span>' + (r.g === 'HF' ? '<span class="bpnow" id="bp-now"></span>' : '') + '<span class="dim">faixas em ' + r.unit + (r.g === 'MF' ? '; o RTL-SDR começa em 500 kHz' : r.g === 'UHF' ? '; o RTL-SDR vai até 1,766 GHz (o resto aparece apagado); role para o lado' : '') + '</span></div><div class="bpscroll"><div class="bptrack" data-r="' + ri + '" style="min-width:' + Math.round(units*44) + 'px">' +
+      cols.map(c => {
+        if (c.gap) return '<div class="bpcol bpgap" data-a="' + c.a + '" data-b="' + c.b + '" style="flex-grow:' + c.w + ';min-width:14px"><div class="bplab"></div><div class="bpbox" title="' + fmtRange(c.a, c.b, r.unit) + ': outros usos (fixo, móvel e demais)"></div></div>';
+        const sv = SVC[c.svc], out = c.b <= V4_MIN || c.a >= V4_MAX, pr = propOf(c.a, c.b, c.svc);
+        return '<div class="bpcol" data-a="' + c.a + '" data-b="' + c.b + '" style="flex-grow:' + c.w + ';min-width:' + Math.max(26, Math.round(c.lbl.length*7.4 + 12 + (pr ? PROP_ICON[pr].length*12 + 3 : 0))) + 'px"><div class="bplab">' + fmtRange(c.a, c.b, r.unit, true) + '</div>' +
+          '<div class="bpbox' + (out ? ' out' : '') + (sv.x ? ' ' + sv.x : '') + '" data-a="' + c.a + '" data-b="' + c.b + '" data-s="' + c.svc + '" style="background-color:' + sv.c + ';color:' + sv.t + '" title="' + esc(fmtRange(c.a, c.b, r.unit) + ': ' + c.d + (pr ? '; ' + PROP_TXT[pr] : '') + (out ? ' (fora do alcance do RTL-SDR)' : '')) + '">' + esc(c.lbl) + (pr ? '<span class="bpp" data-p="' + pr + '">' + PROP_ICON[pr] + '</span>' : '') + '</div></div>';
+      }).join('') + '<div class="bpsub"></div></div></div></div>';
+  });
+  $('bandplan').innerHTML = html;
+  const used = new Set(); for (const r of BP_ROWS) for (const e of r.main.concat(r.sub)) used.add(e[2]);
+  $('bp-legend').innerHTML = Object.keys(SVC).filter(k => used.has(k)).map(k => '<span><i class="' + (SVC[k].x || '') + '" style="background-color:' + SVC[k].c + '"></i>' + SVC[k].n + '</span>').join('') +
+    '<span><i style="background:#26343a"></i>Outros usos (sem nome no quadro)</span>';
+  propNow();
+  $('bandplan').onclick = ev => {
+    const go = ev.target.closest('.bpgo'); if (go){ openBand(go.dataset.g); return; }
+    const bx = ev.target.closest('.bpbox[data-s], .bpsb'); if (!bx || bx.classList.contains('out')) return;
+    openAt(+bx.dataset.a, +bx.dataset.b, bx.dataset.s);
+  };
+  const ro = new ResizeObserver(() => bpLayoutAll()); document.querySelectorAll('.bptrack').forEach(t => ro.observe(t));
+  bpLayoutAll();
+}
+// posições das faixas pequenas (linha de baixo), limites do RTL-SDR e moldura da janela atual
+function bpLayoutAll(){
+  document.querySelectorAll('.bptrack').forEach(track => {
+    const r = BP_ROWS[+track.dataset.r], tr = track.getBoundingClientRect(); if (!tr.width) return;
+    const segs = [...track.querySelectorAll('.bpcol')].map(c => { const q = c.getBoundingClientRect(); return {a:+c.dataset.a, b:+c.dataset.b, x0:q.left - tr.left, x1:q.right - tr.left}; });
+    const xOf = f => { for (const s of segs){ if (f <= s.b) return f < s.a ? s.x0 : s.x0 + (f - s.a)/((s.b - s.a) || 1)*(s.x1 - s.x0); } return segs[segs.length - 1].x1; };
+    track._xOf = xOf;
+    const lanes = [[], []]; let html = '';
+    for (const e of r.sub){
+      let x0 = xOf(e[0]), x1 = xOf(e[1]), w = Math.max(e[3] ? e[3].length*6 + 8 : 10, x1 - x0); if (w > x1 - x0) x0 = (x0 + x1)/2 - w/2;
+      let lane = lanes.findIndex(L => L.every(([a, b]) => x0 >= b + 1 || x0 + w <= a - 1)); if (lane < 0) lane = 1; lanes[lane].push([x0, x0 + w]);
+      const sv = SVC[e[2]], out = e[1] <= V4_MIN || e[0] >= V4_MAX;
+      html += '<div class="bpsb' + (out ? ' out' : '') + '" data-a="' + e[0] + '" data-b="' + Math.max(e[1], e[0] + 1) + '" data-s="' + e[2] + '" style="left:' + x0.toFixed(1) + 'px;width:' + w.toFixed(1) + 'px;top:' + (lane*14) + 'px;background:' + sv.c + ';color:' + sv.t + '" title="' + esc(fmtRange(e[0], e[1], r.unit) + ': ' + e[4]) + '">' + esc(e[3]) + '</div>';
+    }
+    track.querySelector('.bpsub').innerHTML = html;
+    track.querySelectorAll('.bplim, .bpwin').forEach(n => n.remove());
+    const lim = (f, t) => { const d = document.createElement('div'); d.className = 'bplim'; d.style.left = xOf(f) + 'px'; d.innerHTML = '<span>' + t + '</span>'; track.appendChild(d); };
+    if (r.g === 'MF') lim(V4_MIN, '500 kHz');
+    if (r.g === 'UHF') lim(V4_MAX, '1,766 GHz');
+  });
+  bpMark();
+}
+function bpMark(){
+  const lo = S.center - S.fs/2, hi = S.center + S.fs/2;
+  document.querySelectorAll('.bpbox[data-s]').forEach(b => b.classList.toggle('cur', +b.dataset.a < hi && +b.dataset.b > lo));
+  document.querySelectorAll('.bptrack').forEach(track => {
+    track.querySelectorAll('.bpwin').forEach(n => n.remove());
+    const segs = track.querySelectorAll('.bpcol'); if (!track._xOf || !segs.length) return;
+    const a0 = +segs[0].dataset.a, b0 = +segs[segs.length - 1].dataset.b; if (hi <= a0 || lo >= b0) return;
+    const d = document.createElement('div'); d.className = 'bpwin'; const x0 = track._xOf(Math.max(lo, a0)), x1 = track._xOf(Math.min(hi, b0));
+    d.style.left = x0 + 'px'; d.style.width = Math.max(3, x1 - x0) + 'px'; track.appendChild(d);
+  });
+}
+
+// ---- relógio e painéis de 1 s
+setInterval(() => {
+  const d = new Date(); $('clock').textContent = d.toISOString().slice(11, 19) + ' UTC';
+  S.rate = S.bytes; S.bytes = 0;
+  $('t-link').textContent = S.kind === 'demo' ? 'local' : (S.rate*8/1e3).toFixed(0) + ' kbit/s';
+  if (S.kind === 'remote') $('t-link-u').textContent = S.rtt != null ? 'ida e volta ' + S.rtt.toFixed(0) + ' ms' : $('t-link-u').textContent;
+  else if (S.kind === 'usb') $('t-link-u').textContent = 'USB, ' + (S.rate/2e6).toFixed(2) + ' MS/s';
+  else $('t-link-u').textContent = 'sinais gerados no navegador';
+  $('aud-txt').textContent = AUDIO.running ? 'buffer ' + Math.round(AUDIO.fill*1000) + ' ms' : '';
+  if (REC.on) $('rec-txt').textContent = 'gravando ' + Math.round(REC.n/(REC.kind === 'iq' ? 2 : 1)/REC.rate) + ' s';
+}, 1000);
+let pk = -200, pkT = 0;
+setInterval(() => {
+  const p = demod.power; if (!isFinite(p)) return;
+  $('t-sig').textContent = p > -199 ? p.toFixed(1) + ' dBFS' : '-';
+  const w = clamp((p + 130)/110, 0, 1); $('sm-bar').style.width = (w*100) + '%';
+  const now = performance.now(); if (p > pk || now - pkT > 2000){ pk = p; pkT = now; } $('sm-peak').style.left = (clamp((pk + 130)/110, 0, 1)*100) + '%';
+}, 120);
+
+// ---- início
+$('ver').textContent = 'v' + APP_VERSION; $('pal').value = S.pal; DEC.init(); initResizers(); renderBandplan(); renderEmi(); syncWfSliders();
+for (const id in OPEN_DEF) toggle(id, OPEN[id] != null ? OPEN[id] : OPEN_DEF[id], true); renderModes(); renderFreq(); renderBookmarks(); updateWindowInfo(); renderStation(); scope.setLUT();
+S.pendingHash = parseHash(); if (S.pendingHash && S.pendingHash.m) S.mode = S.pendingHash.m;
+demod.set(S.mode, S.bw[S.mode]); renderModes();
+detectServer().then(u => { S.url = u; $('srv-url').value = u; useSource(u ? 'remote' : 'demo'); });
+window.IFSC = {S, scope, demod, AUDIO, REC, useSource, gotoFreq, tuneTo, setMode, makeEngineWorker, makeFFT};
+</script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+{
+  "_comentarios": [
+    "Copie este arquivo para config.json e edite. O config.json fica fora do git (tem a senha de administracao).",
+    "Padrao: RTL-SDR Blog V4. Ele desce a HF sozinho (upconverter interno abaixo de 28,8 MHz) e faz VHF e UHF direto, entao upconverter_hz e direct_sampling ficam em 0.",
+    "O V4 precisa do driver da RTL-SDR Blog (rtl-sdr-blog): o rtl_tcp usado pela estacao tem que ser o desse driver. Veja o README.",
+    "sdr.gain: use ganho manual no V4 (ex.: 29.7) e ajuste olhando a cascata; o AGC do sintonizador nao funciona bem nele.",
+    "Outros dongles: upconverter externo (Ham It Up e Nooelec: upconverter_hz 125000000) ou amostragem direta do V3 (direct_sampling 2).",
+    "sdr.upconverter_max_hz e direct_sampling_max_hz: so valem com upconverter externo ou V3; acima deles o dongle sintoniza direto.",
+    "sdr.sample_rate precisa ser multiplo de dsp.channel_rate. 2048000 / 16000 = 128.",
+    "WFM (FM comercial) e demodulado na estacao e chega como audio mono de 32 kHz; os outros modos chegam como IQ e sao demodulados no navegador.",
+    "emissoras: lista local mostrada em BANDAS (comece pela lista inicial e confira no Mosaico da Anatel). eibi: grade de ondas curtas baixada de eibispace.de a cada temporada.",
+    "control.band_change: anyone (qualquer um, com espera), alone (so quem estiver sozinho), admin, nobody (banda fixa).",
+    "control.idle_return_s: sem ouvintes por esse tempo (em segundos), a estacao volta para a start_preset, para o proximo visitante cair na faixa inicial; 0 desliga.",
+    "http.allowed_origins: [\"*\"] aceita qualquer pagina; para restringir, use por exemplo [\"https://rmayormartins.github.io\"]."
+  ],
+  "station": {
+    "name": "IFSC SDR",
+    "callsign": "PU4MAY",
+    "location": "IFSC Câmpus São José, SC, Brasil",
+    "locator": "GG52",
+    "antenna": "descreva a antena (ex.: dipolo de 40 m ou long wire no telhado do bloco de Telecom)",
+    "receiver": "RTL-SDR Blog V4 (HF embutida)",
+    "operator": "Laboratório de Comunicações Sem Fio, IFSC SJ",
+    "note": "Receptor aberto para fins educacionais."
+  },
+  "http": {
+    "host": "0.0.0.0",
+    "port": 8073,
+    "allowed_origins": [
+      "*"
+    ],
+    "max_clients": 20,
+    "serve_page": true,
+    "page": "../index.html"
+  },
+  "source": {
+    "type": "rtl_tcp",
+    "host": "127.0.0.1",
+    "port": 1234,
+    "spawn": true,
+    "rtl_tcp_path": "rtl_tcp",
+    "device_index": 0,
+    "extra_args": []
+  },
+  "sdr": {
+    "sample_rate": 2048000,
+    "gain": 29.7,
+    "ppm": 0,
+    "direct_sampling": 0,
+    "bias_tee": false,
+    "upconverter_hz": 0,
+    "upconverter_inverted": false,
+    "dc_block": true,
+    "upconverter_max_hz": 30000000,
+    "direct_sampling_max_hz": 28800000,
+    "tuner_max_hz": 1766000000
+  },
+  "dsp": {
+    "channel_rate": 16000,
+    "channel_fft": 512,
+    "fft_size": 2048,
+    "fps": 10,
+    "iq_format": "int16",
+    "db_min": -140.0,
+    "db_max": -10.0,
+    "wfm_audio_rate": 32000,
+    "wfm_deemphasis_us": 75
+  },
+  "control": {
+    "band_change": "anyone",
+    "band_cooldown_s": 15,
+    "idle_return_s": 300,
+    "admin_password": "troque-esta-senha"
+  },
+  "start_preset": "40m",
+  "presets": [
+    {"id": "mw", "name": "Ondas médias (AM)", "center": 1100000, "freq": 740000, "mode": "am"},
+    {"id": "80m", "name": "80 m + 90/75 m", "center": 3700000, "freq": 3750000, "mode": "lsb"},
+    {"id": "60m", "name": "60 m + 49 m", "center": 5500000, "freq": 6010000, "mode": "am"},
+    {"id": "40m", "name": "40 m + 41 m", "center": 7150000, "freq": 7110000, "mode": "lsb"},
+    {"id": "31m", "name": "31 m + 30 m + WWV", "center": 9650000, "freq": 9580000, "mode": "am"},
+    {"id": "25m", "name": "25 m", "center": 11850000, "freq": 11780000, "mode": "am"},
+    {"id": "20m", "name": "20 m + 22 m", "center": 14100000, "freq": 14200000, "mode": "usb"},
+    {"id": "19m", "name": "19 m", "center": 15450000, "freq": 15400000, "mode": "am"},
+    {"id": "17m", "name": "17 m + 16 m", "center": 17900000, "freq": 18140000, "mode": "usb"},
+    {"id": "15m", "name": "15 m + 13 m", "center": 21400000, "freq": 21300000, "mode": "usb"},
+    {"id": "10m", "name": "10 m", "center": 28500000, "freq": 28400000, "mode": "usb"},
+    {"id": "fm88", "name": "FM 88-90", "center": 89000000, "freq": 89100000, "mode": "wfm"},
+    {"id": "fm90", "name": "FM 90-92", "center": 91000000, "freq": 90700000, "mode": "wfm"},
+    {"id": "fm92", "name": "FM 92-94", "center": 93000000, "freq": 93100000, "mode": "wfm"},
+    {"id": "fm96", "name": "FM 96-98", "center": 97000000, "freq": 97700000, "mode": "wfm"},
+    {"id": "fm98", "name": "FM 98-100", "center": 99000000, "freq": 98300000, "mode": "wfm"},
+    {"id": "fm100", "name": "FM 100-102", "center": 101000000, "freq": 100900000, "mode": "wfm"},
+    {"id": "fm102", "name": "FM 102-104", "center": 103000000, "freq": 103300000, "mode": "wfm"},
+    {"id": "fm104", "name": "FM 104-106", "center": 105000000, "freq": 105500000, "mode": "wfm"},
+    {"id": "air1", "name": "Aviação 118-120", "center": 119000000, "freq": 118700000, "mode": "am"},
+    {"id": "air2", "name": "Aviação 120-122 (121,5)", "center": 121000000, "freq": 120100000, "mode": "am"},
+    {"id": "air3", "name": "Aviação 126-128", "center": 127000000, "freq": 126900000, "mode": "am"},
+    {"id": "sat137", "name": "Satélites 137 MHz", "center": 137500000, "freq": 137500000, "mode": "nfm"},
+    {"id": "2m", "name": "2 m (144-146)", "center": 145000000, "freq": 145250000, "mode": "nfm"},
+    {"id": "2mb", "name": "2 m (146-148)", "center": 147000000, "freq": 146700000, "mode": "nfm"},
+    {"id": "mar", "name": "Marítimo VHF (canal 16)", "center": 156800000, "freq": 156800000, "mode": "nfm"},
+    {"id": "ism", "name": "ISM 433 MHz", "center": 433920000, "freq": 433920000, "mode": "am"},
+    {"id": "70sat", "name": "70 cm satélites (435-437)", "center": 436000000, "freq": 435500000, "mode": "nfm"},
+    {"id": "70rep", "name": "70 cm (438-440)", "center": 439000000, "freq": 439100000, "mode": "nfm"}
+  ],
+  "bookmarks": [
+    {"freq": 7074000, "name": "FT8 40 m", "mode": "usb"},
+    {"freq": 7070500, "name": "PSK31 40 m", "mode": "usb"},
+    {"freq": 10000000, "name": "WWV 10 MHz", "mode": "am"},
+    {"freq": 14074000, "name": "FT8 20 m", "mode": "usb"},
+    {"freq": 14070500, "name": "PSK31 20 m", "mode": "usb"},
+    {"freq": 15000000, "name": "WWV 15 MHz", "mode": "am"},
+    {"freq": 21074000, "name": "FT8 15 m", "mode": "usb"},
+    {"freq": 28074000, "name": "FT8 10 m", "mode": "usb"},
+    {"freq": 121500000, "name": "Emergência aeronáutica", "mode": "am"},
+    {"freq": 145800000, "name": "ISS (voz e SSTV, quando ativa)", "mode": "nfm"},
+    {"freq": 156800000, "name": "Canal 16 marítimo (chamada e socorro)", "mode": "nfm"},
+    {"freq": 433920000, "name": "ISM 433,92 (sensores e controles)", "mode": "am"}
+  ],
+  "emissoras": [
+    {"freq": 87700000, "name": "Rádio Princesa da Ilha (comunitária)", "mode": "wfm", "fonte": "streema"},
+    {"freq": 90700000, "name": "Cidade FM Florianópolis", "mode": "wfm", "fonte": "streema"},
+    {"freq": 91300000, "name": "Alpha FM Florianópolis", "mode": "wfm", "fonte": "streema"},
+    {"freq": 92100000, "name": "Rádio Antena 1", "mode": "wfm", "fonte": "streema"},
+    {"freq": 92500000, "name": "Mega Hits", "mode": "wfm", "fonte": "TuneIn"},
+    {"freq": 93100000, "name": "Rádio Senado", "mode": "wfm", "fonte": "Senado Federal"},
+    {"freq": 97700000, "name": "Massa FM Florianópolis", "mode": "wfm", "fonte": "streema"},
+    {"freq": 98300000, "name": "Rádio Campeche (comunitária)", "mode": "wfm", "fonte": "streema"},
+    {"freq": 100900000, "name": "Atlântida FM Florianópolis", "mode": "wfm", "fonte": "streema"},
+    {"freq": 101700000, "name": "Jovem Pan FM Florianópolis", "mode": "wfm", "fonte": "streema"},
+    {"freq": 103300000, "name": "Jovem Pan News Florianópolis", "mode": "wfm", "fonte": "streema"},
+    {"freq": 105500000, "name": "Rádio Divino Oleiro", "mode": "wfm", "fonte": "streema"}
+  ],
+  "eibi": {
+    "enabled": true,
+    "url": "auto"
+  }
+}
