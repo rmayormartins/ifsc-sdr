@@ -2,7 +2,7 @@
 
 obs pra mim? A linha do DEFAULT_SERVER precisa continuar com wss://projetosdr.taildd9081.ts.net/ws.
 
-Receptor de rádio pela web, das ondas médias e curtas (HF) ao VHF e UHF. Um RTL-SDR Blog V4 (que já tem a HF embutida) fica ligado num computador do IFSC Câmpus São José e qualquer pessoa abre a página, vê a cascata da banda e sintoniza a frequência que quiser, em AM, USB, LSB, CW, NFM ou WFM (FM comercial). Várias pessoas escutam frequências diferentes ao mesmo tempo, e a página traz um decodificador de CW (Morse), RTTY e PSK31 e a lista das emissoras da janela.
+Receptor de rádio pela web, das ondas médias e curtas (HF) ao VHF e UHF. Um RTL-SDR Blog V3 fica ligado num computador do IFSC Câmpus São José e qualquer pessoa abre a página, vê a cascata da banda e sintoniza a frequência que quiser, em AM, USB, LSB, CW, NFM ou WFM (FM comercial). Várias pessoas escutam frequências diferentes ao mesmo tempo, e a página traz um decodificador de CW (Morse), RTTY e PSK31 e a lista das emissoras da janela.
 
 Página: `https://rmayormartins.github.io/ifsc-sdr/` (depois de publicar, veja abaixo).
 
@@ -11,8 +11,8 @@ Sem a estação no ar, a página abre em modo **DEMO** (sinais simulados no nave
 ## Como funciona
 
 ```
-antena ──> RTL-SDR Blog V4 ──────────> rtl_tcp ──> station/server.py ═══ WebSocket (wss) ═══> navegador de cada ouvinte
-           (HF pelo upconverter interno, 2,048 MS/s)  │                                           │
+antena ──> RTL-SDR Blog V3 ──────────> rtl_tcp ──> station/server.py ═══ WebSocket (wss) ═══> navegador de cada ouvinte
+           (HF por amostragem direta, 2,048 MS/s)     │                                           │
                                                     ├─ FFT 2048 média: cascata (uma para todos) ├─ cascata e espectro
                                                     └─ canalizador overlap-save:                ├─ filtro complexo de 255 taps
                                                        1 FFT de 65536 por bloco                 ├─ AM / USB / LSB / CW / NFM
@@ -26,7 +26,7 @@ antena ──> RTL-SDR Blog V4 ──────────> rtl_tcp ──> s
 * O RTL-SDR enxerga uma **janela de 2,048 MHz** por vez (por exemplo 6,126 a 8,174 MHz). A janela é a mesma para todos os ouvintes.
 * Dentro da janela, cada ouvinte recebe o **seu próprio canal IQ de 16 kHz**, centrado onde ele clicou. A demodulação acontece no navegador, então mudar de modo ou de filtro é instantâneo e não pesa no servidor.
 * O **WFM** (FM comercial) ocupa 200 kHz e não cabe nesse canal. Para quem escolhe WFM, a estação recorta um canal de 256 kHz, demodula, aplica a de-ênfase de 75 µs e manda áudio mono de 32 kHz.
-* O V4 cobre das ondas médias ao UHF (até cerca de 1,7 GHz) sem trocar nada: abaixo de 28,8 MHz o próprio driver liga o upconverter interno e a entrada de HF.
+* O V3, usado na estação do IFSC, recebe a HF por amostragem direta (de uns 500 kHz a 28,8 MHz) e sintoniza direto acima disso, em VHF e UHF. O projeto também funciona com o V4, que cobre das ondas médias ao UHF (até cerca de 1,7 GHz) sem trocar nada: abaixo de 28,8 MHz o próprio driver liga o upconverter interno e a entrada de HF.
 * **Trocar de banda** muda a janela para todo mundo. Por padrão qualquer ouvinte pode trocar, com uma espera de 15 s entre trocas quando há mais gente ouvindo (configurável).
 * O GitHub Pages só hospeda a página (arquivos estáticos). Quem conversa com o rádio é o `server.py`, rodando no computador da estação.
 
@@ -60,6 +60,8 @@ Abra `http://localhost:8073`. O simulador gera sinais de HF (AM com notas musica
 
 ## Montar a estação (Linux)
 
+Os passos abaixo são para o V4. Com o V3, o driver comum já serve; no `config.json`, use `"direct_sampling": 2` e `"gain": "auto"`, como na estação do IFSC.
+
 1. **Hardware**: antena ligada no SMA do RTL-SDR Blog V4, V4 na USB do computador. Para HF, um fio longo ou dipolo; para VHF/UHF, uma antena de faixa larga (discone ou a telescópica que vem com o V4). Se as ondas médias ou o FM saturarem, um filtro rejeita-OM ou rejeita-FM na antena ajuda.
 2. **Driver do V4** (o pacote `rtl-sdr` das distribuições é antigo e não liga a HF do V4; use o da RTL-SDR Blog):
    ```bash
@@ -88,9 +90,9 @@ Abra `http://localhost:8073`. O simulador gera sinais de HF (AM com notas musica
 
 O `server.py` inicia e reinicia o `rtl_tcp` sozinho (`source.spawn: true`), escutando só em 127.0.0.1. Se o dongle for desconectado, ele tenta de novo a cada poucos segundos.
 
-**Outros receptores** (se um dia trocar o V4)
+**Outros receptores**
 * Dongle comum com **upconverter externo** (Ham It Up, Nooelec): `"upconverter_hz": 125000000`. Abaixo de `sdr.upconverter_max_hz` (30 MHz) a estação soma o LO; acima sintoniza direto, o que no Ham It Up exige a chave em bypass. Com LO acima do sinal (espectro invertido): `"upconverter_inverted": true`.
-* RTL-SDR Blog **V3**: `"direct_sampling": 2` (ramo Q). A amostragem direta é ligada abaixo de 28,8 MHz e desligada acima.
+* RTL-SDR Blog **V3** (o da estação do IFSC): `"direct_sampling": 2` (ramo Q). A amostragem direta é ligada abaixo de 28,8 MHz e desligada acima.
 
 ## Montar a estação (Windows)
 
@@ -218,6 +220,14 @@ O canalizador é um banco de filtros por FFT (overlap-save): com D = 128 e K = 5
 * Caminho `rtl_tcp`: conferido contra um `rtl_tcp` falso que registra os comandos (taxa, ppm, ganho, frequência de 132,150 MHz com o upconverter).
 * Página no Chrome contra o simulador: AM, USB, LSB, CW, NFM e WWV demodulados com os tons corretos, troca de banda, dois ouvintes com espera entre trocas, buffer de áudio estável.
 * Modo MEU RTL-SDR: o Worker foi testado com bytes sintéticos no formato do RTL2832U, mas **ainda não com um dongle de verdade**. A estação real também não foi testada com hardware: no primeiro uso, ajuste o ganho olhando a cascata.
+
+## Artigo
+
+A pasta `paper/` traz o manuscrito preparado para o Journal of Communication and Information Systems (JCIS), com o código LaTeX, as figuras, os scripts e os dados dos experimentos.
+
+## Licença
+
+Código sob a licença MIT (arquivo `LICENSE`). O driver WebUSB embutido no `index.html` ([webrtlsdr](https://github.com/jtarrio/webrtlsdr), de Jacobo Tarrío) continua sob a Apache 2.0.
 
 ## Créditos
 

@@ -1,0 +1,331 @@
+\documentclass[journal]{IEEEtran}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,graphicx,booktabs,cite,xcolor,url,balance}
+\usepackage{tikz}\usetikzlibrary{arrows.meta,positioning,fit,calc}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{fig/}}
+\newcommand{\sdr}{\texttt{ifsc-sdr}}
+\hyphenation{chan-nel-iz-er demod-u-la-tion}
+\begin{document}
+\title{ifsc-sdr: An Open and Modular Web Platform for Shared Spectrum Visualization, Channelization, and Demodulation with a Low-Cost SDR Receiver}
+\author{Ramon Mayor Martins, Deise Monquelate Arndt, Fabio Alexandre de Souza, Diego da Silva de Medeiros, and Cl\'audia Teles da Silva%
+\thanks{R. M. Martins, D. M. Arndt, F. A. de Souza, and D. S. de Medeiros are with the Telecommunications Department, Federal Institute of Santa Catarina (IFSC), S\~ao Jos\'e Campus, R. Jos\'e Lino Kretzer, 608, Praia Comprida, S\~ao Jos\'e, SC, 88130-310, Brazil. Corresponding author: Ramon Mayor Martins (e-mail: ramon.mayor@ifsc.edu.br).}%
+\thanks{C. T. da Silva is with the Special Education area, IFSC, Palho\c{c}a Campus, Palho\c{c}a, SC, Brazil.}%
+\thanks{ORCID: R. M. Martins, 0000-0002-1952-0909; D. M. Arndt, 0009-0002-4754-6097; F. A. de Souza, 0009-0009-6326-7996; D. S. de Medeiros, 0000-0001-7169-0449; C. T. da Silva, 0009-0006-6732-2671.}}
+\markboth{Journal of Communication and Information Systems}{Martins \MakeLowercase{\textit{et al.}}: ifsc-sdr: An Open and Modular Web Platform}
+\maketitle
+
+\begin{abstract}
+Web-based software-defined radio (SDR) receivers let many users share one antenna, but the usual design runs one down-conversion and demodulation chain per user on the server. This paper presents \sdr, an open platform that splits the signal processing between a low-cost receiving station and the browser of each listener. The station digitizes a 2.048~MHz window with an RTL-SDR, computes one waterfall for all listeners, and extracts an individually tuned 16~kHz complex baseband channel per listener with an overlap-save filter bank that shares a single 65\,536-point transform. The browser performs filtering, AM, SSB, CW, and narrowband FM demodulation, and Morse, RTTY, and PSK31 decoding. The same channelizer is also implemented in the browser for locally attached receivers. We describe the architecture, the channelizer, and the streaming protocol, and evaluate them with controlled signals and with a station in operation in S\~ao Jos\'e, Brazil. The channelizer agrees with a direct double-precision down-converter to within $-85.8$~dB, and each additional narrowband listener raised the processing load of the operating station by only 1.05 percentage points over a fixed cost of 52.4\%. Each listener used 667~kbit/s. A VHF/UHF survey made through the public interface found 23 FM broadcast channels above the detection threshold, and channel powers obtained from the baseband stream and from the waterfall differed by 0.15~dB on average. Limitations in weak-signal decoding, amplitude calibration, and de-emphasis accuracy are quantified.
+\end{abstract}
+\begin{IEEEkeywords}
+Channelization, overlap-save, RTL-SDR, software-defined radio, spectrum monitoring, web receiver.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{S}{oftware-defined} radio (SDR) moves filtering, frequency translation, and demodulation from dedicated circuits to programs~\cite{mitola}. With receivers derived from digital television dongles, such as the RTL-SDR, the cost of a VHF/UHF receiver with digital in-phase and quadrature (I/Q) output became compatible with teaching laboratories~\cite{stewart} and with spectrum sensing and monitoring experiments~\cite{cabral,freitas,electrosense}. The receiver itself, however, is only part of the problem. A useful reception site also needs an antenna in a suitable place, a computer, and continuous operation, and these are harder to replicate for each student or researcher than the dongle.
+
+Web receivers address this difficulty by sharing one reception site among many remote users, each with an independent tuning frequency inside the digitized band. The approach raises a signal processing question. If the server repeats mixing, filtering, decimation, and demodulation for each user, its load grows with the number of users, and the full-rate operations dominate. If, instead, the server sends the digitized band to everyone, the load moves to the network: at 2.048~MS/s and 8 bits per component, one copy of the band requires 32.8~Mbit/s.
+
+This paper presents \sdr, a platform that occupies an intermediate point. Operations at the full sampling rate are executed once, at the station, and shared. What is specific to a listener, namely the final filter, the demodulator, gain control, and the digital decoders, runs in the browser of that listener on a 16~kHz complex baseband stream. The contributions are:
+\begin{enumerate}
+\item an architecture with three interchangeable signal sources (remote station, local receiver through WebUSB, and simulator) behind one processing and visualization interface, so that the same page serves as remote receiver, local receiver, and hardware-free teaching tool;
+\item a multi-user channelizer based on overlap-save with arbitrary tuning, fully specified here, in which one forward transform per block serves all listeners;
+\item a quantitative evaluation of the implemented code, comprising channelizer fidelity, computational scaling, wideband FM demodulation, and character error rate of the decoders under noise;
+\item a case study with real VHF and UHF signals, received by an operating station and measured entirely through its public web interface.
+\end{enumerate}
+
+The overlap-save filter bank is a known technique~\cite{borgerding}, and it is not claimed as new. The contribution lies in its use as the boundary between a shared station and browser-side receivers, and in the measurements that show what this boundary costs and preserves. The source code and a public instance are available~\cite{repo}.
+
+The remainder of the paper is organized as follows. Section~\ref{sec:rel} reviews related work. Section~\ref{sec:arch} describes the architecture, and Section~\ref{sec:dsp} the signal processing. Section~\ref{sec:val} reports the validation with controlled signals, and Section~\ref{sec:case} the case study. Section~\ref{sec:disc} discusses the results and limitations, and Section~\ref{sec:conc} concludes.
+
+\section{Related Work}\label{sec:rel}
+\subsection{Web Receivers}
+WebSDR~\cite{websdr}, OpenWebRX~\cite{retzler,openwebrx}, and KiwiSDR~\cite{kiwi} made shared web receivers popular among radio amateurs. The design of OpenWebRX is documented in detail in~\cite{retzler}. In that design, each client owns a processing chain on the server, formed by a frequency shift, a decimating finite impulse response (FIR) filter, and a band-pass filter, and the demodulated audio is streamed to the browser. The author identifies the processor usage of these receivers as the limit on the number of users. Limpraptono and Nurcahyo~\cite{limpra} adopted this software, with an RTL-SDR and a Raspberry Pi~3, as a remote spectrum analyzer for a telecommunications laboratory, with the demodulation chain also on the embedded computer.
+
+The present work differs in where the chain is cut. The station delivers a complex baseband channel rather than audio. Demodulation parameters can therefore change without any message to the server, the listener can record I/Q samples, and new demodulators or decoders can be added to the page without modifying the station.
+
+\subsection{Spectrum Monitoring Networks}
+Electrosense~\cite{electrosense} collects spectrum data from distributed low-cost sensors and offers it as an open service. Electrosense+~\cite{electroplus} extends the concept to remote decoding of selected parts of the spectrum, with peer-to-peer communication between sensors and users to improve scalability. The use of commodity receivers for crowdsourced monitoring was also examined by Nika \emph{et~al.}~\cite{nika}. In Brazil, Cabral \emph{et~al.}~\cite{cabral} built a cooperative sensing network with RTL-SDR receivers, GNU Radio, and Raspberry Pi computers, and Freitas \emph{et~al.}~\cite{freitas} implemented a spectrum analyzer following the SDR concept. A tutorial treatment of the detection problem is available in~\cite{guimaraes}. These systems focus on sensing at scale. The goal here is complementary: interactive access by several people to one site, with a processing chain that can be inspected.
+
+\subsection{Remote Laboratories}
+Remote laboratories based on SDR, such as the scalable RHLab platform~\cite{rhlab} and the model proposed in~\cite{melody}, give students access to transmitters and receivers through the browser, with GNU Radio flowgraphs as the programming environment. The proposal in this paper is receive-only and requires no installation or reservation, at the price of not offering a programmable flowgraph.
+
+\subsection{Channelizers}
+Polyphase filter banks~\cite{harrispfb} are the reference solution for extracting many uniformly spaced channels. For a moderate number of channels at arbitrary frequencies, Borgerding~\cite{borgerding} showed that the overlap-save fast convolution can incorporate mixing and decimation in the frequency domain, so that several channels share the forward transform. This second case matches the web receiver, in which tuning frequencies are chosen freely by the users.
+
+\section{System Architecture}\label{sec:arch}
+\begin{figure*}[!t]\centering
+\begin{tikzpicture}[font=\footnotesize,>={Latex[length=1.6mm]},b/.style={draw,rounded corners=1pt,align=center,minimum height=8.5mm,inner sep=3pt,fill=white},s/.style={b,fill=blue!7},c/.style={b,fill=orange!10},l/.style={font=\scriptsize,align=center}]
+\node[b](ant){RTL-SDR\\2.048 MS/s};
+\node[s,right=9mm of ant](src){Source thread\\DC removal};
+\node[s,above right=2mm and 9mm of src](psd){Averaged PSD\\$2048$ bins};
+\node[s,right=9mm of src,yshift=-6mm](fft){Shared FFT\\$N=65\,536$};
+\node[s,right=8mm of fft,yshift=5.5mm](ch){Narrow channel\\IFFT $K=512$};
+\node[s,right=8mm of fft,yshift=-6mm](wfm){WFM: IFFT 8192\\demod., de-emph.};
+\node[b,right=8mm of ch,yshift=0mm,minimum height=26mm](ws){Web-\\Socket\\(TLS)};
+\node[c,right=8mm of ws,yshift=8.5mm](wf){Waterfall and\\spectrum (canvas)};
+\node[c,right=8mm of ws,yshift=-2mm](dem){255-tap filter\\AM/SSB/CW/NFM};
+\node[c,right=6mm of dem](dec){CW, RTTY,\\PSK31};
+\node[c,below=2.5mm of dem](aud){Audio output,\\WAV (audio or I/Q)};
+\draw[->](ant)--(src);\draw[->](src.east)-- ++(4mm,0)|-(psd);\draw[->](src.east)-- ++(4mm,0)|-(fft);
+\draw[->](fft.east)-- ++(3.5mm,0)|-(ch);\draw[->](fft.east)-- ++(3.5mm,0)|-(wfm);
+\draw[->](psd)--(psd-|ws.west);\draw[->](ch)--(ch-|ws.west);\draw[->](wfm)-|([xshift=-3mm]ws.south);
+\draw[->](wf-|ws.east)--(wf);\draw[->](dem-|ws.east)--(dem);\draw[->](dem)--(dec);\draw[->](dem)--(aud);
+\node[draw,dashed,gray,fit=(src)(psd)(fft)(ch)(wfm),inner sep=5pt,label={[l]above:Station (Python): executed once, except the inverse transforms}]{};
+\node[draw,dashed,gray,fit=(wf)(dem)(dec)(aud),inner sep=5pt,label={[l]above:Browser of each listener (JavaScript)}]{};
+\end{tikzpicture}
+\caption{Signal flow of \sdr{} with a remote station. The forward transform and the averaged power spectral density (PSD) are computed once per block for all listeners. The inverse transform is repeated per listener. In local mode, the station blocks run in a Web Worker of the same page.}\label{fig:arch}
+\end{figure*}
+
+Fig.~\ref{fig:arch} shows the signal flow. The system has two programs: a station server, written in Python with NumPy, SciPy, and an asynchronous web framework, and a single self-contained HTML page that holds the user interface and the client-side processing. The page is static and can be hosted by any file server, separately from the station.
+
+\subsection{Station}
+The station reads unsigned 8-bit I/Q samples from the \texttt{rtl\_tcp} program, which it starts and supervises. A source thread converts the samples to complex values and feeds the processing engine. The network side runs in an asynchronous event loop, with a bounded queue of 160 messages per listener. When a slow connection fills its queue, the oldest message is dropped, so that one listener cannot delay the others.
+
+The center frequency of the 2.048~MHz window is common to all listeners. Any listener may move the window by default, subject to a waiting time of 15~s when others are connected, and the operator can restrict this right. Receivers with an internal or external up-converter and with direct sampling below 28.8~MHz are supported by configuration, which extends the coverage to the high-frequency (HF) bands.
+
+\subsection{Interchangeable Sources}
+The page defines a common source interface that delivers waterfall rows, I/Q blocks, or audio blocks. Three modules implement it:
+\begin{itemize}
+\item \emph{Station}: receives the streams of a remote server through WebSocket~\cite{ws}.
+\item \emph{Local receiver}: reads an RTL-SDR connected to the user's computer through WebUSB~\cite{webusb}, with an existing open-source driver~\cite{webrtl}, and executes the channelizer of Section~\ref{sec:dsp} in a Web Worker.
+\item \emph{Simulator}: synthesizes AM, SSB, CW, NFM, WFM, RTTY, and PSK31 signals in the browser.
+\end{itemize}
+Everything after the source interface is identical in the three cases. A simulator with 8-bit quantization is also available in the server, which allows the whole network path to be exercised without a radio. The local mode has been verified with synthetic samples in the format of the dongle, but not yet with physical hardware, and it is not part of the evaluation in this paper.
+
+\subsection{Streaming Protocol}
+Control messages are JSON objects and signal blocks are binary frames, both over one WebSocket connection. Table~\ref{tab:frames} lists the binary frames, each with a 24-byte header that carries type, length, sequence number, frequency, and amplitude scale. Sequence numbers let the client, or a measurement script, detect lost blocks.
+
+\begin{table}[!t]\centering\caption{Binary Frames of the Streaming Protocol}\label{tab:frames}
+\begin{tabular}{@{}llrr@{}}\toprule
+Frame & Payload & Period & Rate\\\midrule
+Waterfall & 2048 $\times$ 8-bit dB code & 112 ms & 148 kbit/s\\
+I/Q channel & 448 $\times$ 2 $\times$ 16 bits & 28 ms & 519 kbit/s\\
+WFM audio & 896 $\times$ 16 bits & 28 ms & 519 kbit/s\\\bottomrule
+\multicolumn{4}{@{}l@{}}{\footnotesize Rates include the 24-byte header, excluding transport overhead.}
+\end{tabular}\end{table}
+
+The I/Q samples use block floating point. For block $m$, the scale is $s_m=\max_n\{|\mathrm{Re}\,y_m[n]|,|\mathrm{Im}\,y_m[n]|\}/32\,000$, and the integers $\mathrm{round}(y_m[n]/s_m)$ are transmitted with $s_m$. Weak channels therefore use the full integer range, and absolute level in decibels relative to full scale (dBFS) is recovered at the client. An 8-bit format is available for slower connections. A narrowband listener receives the first two frame types, with a nominal rate of 667~kbit/s. A WFM listener receives audio instead of I/Q, at the same rate.
+
+\section{Signal Processing}\label{sec:dsp}
+Table~\ref{tab:par} summarizes the parameters of the processing chain.
+\begin{table}[!t]\centering\caption{Default Processing Parameters}\label{tab:par}
+\begin{tabular}{@{}lll@{}}\toprule
+Symbol & Meaning & Value\\\midrule
+$f_s$ & input complex sampling rate & 2.048 MS/s\\
+$f_c$ & channel sampling rate & 16 kS/s\\
+$D$ & decimation factor, $f_s/f_c$ & 128\\
+$N$ & forward transform length & 65\,536\\
+$K$ & inverse transform length, $N/D$ & 512\\
+$V$ & overlap, $N/8$ & 8192\\
+$R$ & new samples per block, $N-V$ & 57\,344 (28 ms)\\
+$L$ & output samples per block, $R/D$ & 448\\
+$P$ & prototype filter length, $V+1$ & 8193\\
+$f_s/N$ & tuning grid of the transform & 31.25 Hz\\\bottomrule
+\end{tabular}\end{table}
+
+\subsection{Waterfall}
+Each block is divided into segments of $M=2048$ samples, weighted by a four-term Blackman-Harris window $w[n]$~\cite{harriswin}. With $Q$ segments in the averaging period, the displayed level is
+\begin{equation}
+S[k]=10\log_{10}\frac{\frac{1}{Q}\sum_{q=0}^{Q-1}\left|\sum_{n=0}^{M-1}w[n]x_q[n]e^{-j2\pi kn/M}\right|^2}{\left(\sum_{n}w[n]\right)^2},\label{eq:psd}
+\end{equation}
+so that a full-scale complex exponential reads 0~dBFS. The bin spacing is 1~kHz and the equivalent noise bandwidth of the window is 2.0 bins. Levels between $-140$ and $-10$~dBFS are truncated to 8 bits, in steps of 0.51~dB. A frame is emitted once at least $f_s/10$ samples have been accumulated. Since the engine advances in blocks of $R$ samples, this occurs every four blocks, or 112~ms, and $Q=112$.
+
+\subsection{Shared Overlap-Save Channelizer}
+Let $x[n]$ be the input and $f_u$ the frequency requested by listener $u$ relative to the window center. The desired channel is
+\begin{equation}
+y_u[\ell]=\sum_{p=0}^{P-1}h[p]\,x[\ell D-p]\,e^{-j2\pi f_u(\ell D-p)/f_s},\label{eq:ddc}
+\end{equation}
+where $h[n]$ is a low-pass prototype with unit gain at zero frequency. It is a Kaiser-window design with $\beta=7$ and a $-6$~dB cutoff at $0.45f_c=7.2$~kHz.
+
+The frequency is decomposed into a multiple of the bin spacing and a remainder,
+\begin{equation}
+f_u=k_u\frac{f_s}{N}+r_u,\quad k_u=\mathrm{round}\!\left(\frac{f_uN}{f_s}\right),\quad |r_u|\le\frac{f_s}{2N}.
+\end{equation}
+For block $m$, the station forms $x_m[n]=x[mR-V+n]$, $0\le n<N$, and computes once
+\begin{equation}
+X_m[k]=\sum_{n=0}^{N-1}x_m[n]e^{-j2\pi kn/N}.\label{eq:fft}
+\end{equation}
+For each listener, $K$ bins around $k_u$ are selected and multiplied by the transform $H[j]$ of the prototype,
+\begin{equation}
+Y_{u,m}[j]=\tfrac{1}{D}X_m[(k_u+j)\bmod N]\,H[j],\quad -\tfrac{K}{2}\le j<\tfrac{K}{2}.\label{eq:sel}
+\end{equation}
+The selection performs the frequency translation by $k_uf_s/N$, and the $K$-point inverse transform that follows performs the decimation by $D$. The first $V/D=64$ output samples contain circular convolution terms and are discarded, which leaves $L=448$ valid samples $v_{u,m}[\ell]$ per block.
+
+Because the selection translates each block with respect to its own first sample, the phase must be made continuous between blocks. Up to a constant phase, the channel is
+\begin{equation}
+y_{u}[mL+\ell]=v_{u,m}[\ell]\;e^{-j2\pi k_umR/N}\;e^{-j2\pi r_u(mL+\ell)/f_c}.\label{eq:phase}
+\end{equation}
+The first exponential corrects the block advance and is evaluated with the integer $k_umR \bmod N$, so that it does not accumulate rounding error. The second is a numerically controlled oscillator at the channel rate that applies the remainder $r_u$. Tuning is therefore continuous in frequency, although the transform grid has steps of 31.25~Hz.
+
+Two approximations separate \eqref{eq:phase} from \eqref{eq:ddc}. The bins of $H$ outside the $K$ selected ones are ignored, and the remainder $r_u$ is applied after the filter, which displaces the filter response by at most 15.6~Hz. Both effects are included in the measurements of Section~\ref{sec:val}.
+
+\subsection{Computational Cost}\label{sec:cost}
+With radix-2 transforms and four real multiplications per complex one, the forward transform costs $2N\log_2N$ real multiplications per block, or
+\begin{equation}
+C_0=\frac{2N\log_2N}{R}\approx 36.6
+\end{equation}
+per input sample, independently of the number $U$ of listeners. Each listener adds the product in \eqref{eq:sel}, the inverse transform, and two complex rotations per output sample,
+\begin{equation}
+C_1=\frac{4K+2K\log_2K+8L}{R}\approx 0.26 .
+\end{equation}
+A direct implementation of \eqref{eq:ddc} with a polyphase decimator and the same prototype needs $4+2P/D\approx132$ real multiplications per input sample and per listener. A multistage decimator reduces this figure substantially, but it still includes per-listener operations at the rate $f_s$, whereas in the shared scheme these are absent. The total $C_0+UC_1$ is dominated by the fixed term for any number of listeners below about 140.
+
+\subsection{Wideband FM}
+Broadcast FM does not fit in the 16~kHz channel. For listeners in this mode, the station selects $N/8=8192$ bins of the same transform \eqref{eq:fft}, which yields a 256~kHz channel, and applies a phase-difference discriminator. A 371-tap low-pass filter, with transition from 14.5 to 17~kHz, precedes the decimation to 32~kHz and rejects the 19~kHz stereo pilot. A first-order recursive filter implements the 75~\textmu s de-emphasis,
+\begin{equation}
+a[n]=(1-\alpha)d[n]+\alpha a[n-1],\quad \alpha=e^{-1/(f_a\tau)},\label{eq:deem}
+\end{equation}
+with $f_a=32$~kHz and $\tau=75$~\textmu s. The result is monaural audio.
+
+\subsection{Client-Side Demodulation}
+The browser applies a 255-tap complex band-pass filter, designed with a Blackman window whenever the user changes mode or bandwidth. The AM detector uses the envelope with carrier-referred gain. SSB takes the real part of the one-sided filtered signal, CW adds a translation to an audible tone, and NFM uses a phase-difference discriminator. SSB and CW have an automatic gain control with 2~ms attack and hang time. Because remote and local clocks differ, the audio output, implemented with the Web Audio interface~\cite{webaudio}, resamples with cubic interpolation and adjusts its rate in proportion to the deviation of the buffer from a target of 300~ms.
+
+\subsection{Digital Decoders}
+Three decoders operate on the demodulated audio.
+
+\emph{Morse.} The tone is correlated in blocks of 4~ms. Signal and noise levels are tracked with different attack and decay constants, a threshold with hysteresis defines mark and space, and the dot and dash durations are updated at each mark, which makes the decoder follow the operator's speed.
+
+\emph{RTTY.} Two quadrature detectors with second-order low-pass filters measure the mark and space powers, $P_\mathrm{M}$ and $P_\mathrm{S}$. The normalized difference $(P_\mathrm{M}-P_\mathrm{S})/(P_\mathrm{M}+P_\mathrm{S})$ is integrated over the central half of each bit by an asynchronous start-stop receiver.
+
+\emph{PSK31.} The signal is translated to baseband, decimated to 1~kHz, and filtered with a raised-cosine pulse of one symbol (32~ms). Symbol timing follows the phase of maximum energy, bits result from differential detection, and the mean phase error drives a frequency correction.
+
+\section{Validation with Controlled Signals}\label{sec:val}
+The experiments in this section execute the unmodified processing classes of the server (version 1.3.0) and of the page (version 1.5.0), extracted from the public code, with synthetic inputs. The timing results were obtained on a virtual machine with an Intel Xeon processor and SciPy transforms in single precision.
+
+\subsection{Channelizer Fidelity}
+Fig.~\ref{fig:resp} shows the gain measured with unit complex exponentials applied at different offsets from a tuning frequency that is not a multiple of the grid ($f_u=312\,345.7$~Hz). The response is flat within 0.1~dB up to 6.7~kHz, passes through $-6.1$~dB at 7.2~kHz, and is below $-93$~dB from the channel edge onward. Tones outside the channel, which would alias after decimation, are thus suppressed by more than the dynamic range of an 8-bit receiver.
+
+\begin{figure}[!t]\centering\includegraphics{resp}\caption{Measured gain of the narrowband channel, from the wideband input to the decoded 16-bit I/Q output, versus the offset of the test tone.}\label{fig:resp}\end{figure}
+
+For comparison with \eqref{eq:ddc}, a one-second signal composed of white Gaussian noise and 13 complex exponentials was processed by the engine and by a direct double-precision implementation of mixing, convolution, and decimation. After removal of a constant complex gain, the ratio between the power of the difference and the power of the reference was $-85.8$~dB with the 16-bit format and $-48.0$~dB with the 8-bit format. The magnitude of the gain differed from unity by less than $10^{-5}$. In the first case the figure represents the combined effect of single-precision arithmetic, block quantization, and the two approximations of Section~\ref{sec:dsp}. For a single tone, the largest spurious component in the channel was 104.3~dB below the tone.
+
+\subsection{Computational Scaling}
+The engine load $\rho$ is defined as processing time divided by the duration of the processed signal, so that real-time operation requires $\rho<1$. Medians of seven runs with 1 to 20 listeners follow
+\begin{equation}
+\rho_\mathrm{VM}(U)\approx 0.0239+0.00054\,U,
+\end{equation}
+that is, $\rho=0.035$ with 20 listeners. The forward transform alone accounts for 0.0135. If each listener repeated this transform, the load with 20 listeners would be about 0.29, or eight times higher. A direct polyphase implementation with the same 8193-tap prototype required 0.45 for one listener. The measured ratio between fixed and per-listener terms, about 44, is lower than the ratio of 140 predicted by operation counts, as expected from an interpreted program, in which each listener also incurs calls, memory allocation, and quantization.
+
+\subsection{Wideband FM Demodulation}
+Table~\ref{tab:wfm} gives the signal-to-noise-and-distortion ratio (SINAD) of a 1~kHz tone with 75~kHz deviation as a function of the carrier-to-noise ratio (CNR) in 200~kHz. Without added noise, the value is 99.1~dB. Above threshold, the classical high-CNR expression for tone modulation with $\beta=5$, combined with ideal de-emphasis over 15~kHz, predicts 59.4~dB at a CNR of 20~dB for the same test tone, against 57.7~dB measured. The threshold effect appears below a CNR of about 10~dB, also as expected. With a stereo composite signal, the monaural output had a SINAD of 82.2~dB, which confirms the rejection of the pilot and of the difference channel.
+
+\begin{table}[!t]\centering\caption{WFM Output SINAD Versus CNR (1~kHz Tone, 75~kHz Deviation)}\label{tab:wfm}
+\setlength{\tabcolsep}{4.6pt}\begin{tabular}{@{}lcccccccc@{}}\toprule
+CNR (dB) & 6 & 8 & 10 & 12 & 15 & 20 & 30 & 40\\
+SINAD (dB) & 22.4 & 29.8 & 41.3 & 49.1 & 52.6 & 57.7 & 67.6 & 77.7\\\bottomrule
+\end{tabular}\end{table}
+
+The test also exposed a deviation. Relative to the analog 75~\textmu s network, the response of \eqref{eq:deem} is 0.3~dB high at 5~kHz, 1.4~dB at 10~kHz, and 2.7~dB at 15~kHz. This is a property of the one-pole discretization at 32~kHz, whose attenuation is limited near half the sampling rate. A first-order section with one zero, or de-emphasis before decimation, would correct it.
+
+\subsection{Decoder Performance}
+The decoders were tested through the complete client chain, that is, complex baseband with white Gaussian noise, demodulator (SSB with 2.7~kHz or CW with 500~Hz), and decoder. The message had 56 characters, preceded by one second of noise or idle signal, and each point is the average of 40 trials. The signal-to-noise ratio (SNR) refers to the peak-envelope carrier power and to noise in 2.5~kHz. The character error rate (CER) is the Levenshtein distance between the sent and decoded texts, divided by the message length. Spurious characters count as errors, and the CER may exceed one.
+
+\begin{figure}[!t]\centering\includegraphics{cer}\caption{Character error rate of the browser decoders in white Gaussian noise. Bars are 95\% confidence intervals, and values above one are clipped. No error occurred for RTTY at 0 and 2~dB. The dashed line marks a CER of 10\%.}\label{fig:cer}\end{figure}
+
+Fig.~\ref{fig:cer} shows that a CER of 10\% is reached near $-7.5$~dB for PSK31, near $-2.5$~dB for RTTY, and near 5~dB for Morse at 18 words per minute. RTTY becomes error-free in the test at 0~dB. PSK31 is the most sensitive but presents a residual CER of 5 to 8\% from $-7$ to 0~dB, and of 1.4\% at an SNR of 40~dB. Inspection of the decoded texts shows that most of these errors are characters lost or created at the beginning and end of the transmission, where symbol timing is being acquired or only noise is present. The Morse decoder, based on amplitude thresholds, produces many false characters between $-4$ and 0~dB. These results delimit the use of the decoders: they are adequate for signals that are comfortably audible, and they do not replace dedicated weak-signal software.
+
+\section{Case Study: Operating Station}\label{sec:case}
+\subsection{Setup}
+The station is installed at the IFSC S\~ao Jos\'e campus, in the metropolitan area of Florian\'opolis, southern Brazil. It uses an RTL-SDR Blog V3 dongle (RTL2832U and R820T2, with 8-bit samples), an Opek multiband antenna installed at a height of 10~m and connected through 10~m of cable, and a Linux computer with an Intel Core i5 processor and 8~GB of memory. The tuner gain was in automatic mode. The server version was 1.2.1, whose signal processing is identical to that of version 1.3.0. The station is reached from the Internet through an encrypted tunnel service.
+
+All measurements were made remotely on December 24, 2026, between 16:51 and 17:05~UTC, by a script that used only the public WebSocket protocol, in a desktop browser. No other listener was connected. Only signal levels and statistics were retained. Fig.~\ref{fig:ui} shows the interface during reception.
+
+\begin{figure*}[!t]\centering\includegraphics[width=.82\textwidth]{ui.jpg}\caption{Interface of \sdr{} receiving the 100--102~MHz window from the operating station (December 24, 2026, 17:05~UTC). Top: averaged spectrum. Bottom: waterfall, with time increasing upward. The shaded region is the 200~kHz passband of the listener, tuned to 100.9~MHz. The interface is in Portuguese.}\label{fig:ui}\end{figure*}
+
+\subsection{Load, Throughput, and Delay}
+The station reports its load $\rho$. Connections were opened progressively, each tuned to a different frequency, and 15 readings were taken for each number of listeners. Fig.~\ref{fig:load} presents the averages, which follow
+\begin{equation}
+\rho_\mathrm{station}(U)\approx 0.524+0.0105\,U.\label{eq:station}
+\end{equation}
+The computer is much slower than the machine of Section~\ref{sec:val}, and the fixed term consumes about half of one core. Even so, the ratio between fixed and per-listener terms is 50, close to the ratio of 44 found in the controlled test. A single WFM listener resulted in $\rho=0.595$, which corresponds to an increment of 0.070 over the fixed term, or about seven narrowband listeners. Without listeners, when the server skips the forward transform, a reading of 0.078 was observed. By extrapolation of \eqref{eq:station}, the configured limit of 20 narrowband listeners would lead to $\rho\approx0.73$, although 20 WFM listeners would exceed real time on this computer.
+
+\begin{figure}[!t]\centering\includegraphics{load}\caption{Load of the processing engine versus number of narrowband listeners. The station was measured with up to 8 listeners, and the dotted line extrapolates the linear fit to the configured limit.}\label{fig:load}\end{figure}
+
+With eight simultaneous connections, each one received between 665.8 and 667.3~kbit/s over 10~s, in agreement with the 667~kbit/s expected from Table~\ref{tab:frames}. In a test of about 30~s, the sequence numbers showed no gap in 1089 I/Q blocks and 273 waterfall frames. The median interval between waterfall frames was 112.7~ms, for an expected value of 112~ms, with 5th and 95th percentiles of 81 and 144~ms. The round-trip time of 200 control messages had a median of 267~ms, a 95th percentile of 306~ms, and a maximum of 444~ms. This delay is dominated by the network path, since the algorithm contributes one block of 28~ms, plus 2~ms of group delay in the prototype filter and 8~ms in the client filter. The 300~ms audio buffer absorbs the observed variation.
+
+\subsection{Amplitude Consistency}
+The two outputs of the station offer independent estimates of the power in a channel. The first is the mean of $|y_u[\ell]|^2$ in the I/Q stream. The second is the sum of the waterfall bins within $\pm7.2$~kHz of the tuned frequency, corrected by the noise bandwidth of the window. Table~\ref{tab:cons} compares them for part of the 16 frequencies tested in the 100--102~MHz window, which include unoccupied segments, signal skirts, and strong carriers. Over a range of 48~dB, the I/Q estimate was higher by 0.15~dB on average, with extremes of 0.02 and 0.26~dB. Truncation of the waterfall levels to steps of 0.51~dB predicts a mean bias of 0.25~dB in the same direction. The agreement indicates that the waterfall may be used for relative power measurements with an uncertainty of a few tenths of a decibel.
+
+\begin{table}[!t]\centering\caption{Channel Power from the I/Q Stream and from the Waterfall}\label{tab:cons}
+\begin{tabular}{@{}crrr@{}}\toprule
+Frequency (MHz) & I/Q (dBFS) & Waterfall (dBFS) & Difference (dB)\\\midrule
+100.200 & $-70.65$ & $-70.82$ & 0.17\\
+100.500 & $-69.17$ & $-69.32$ & 0.15\\
+100.800 & $-64.63$ & $-64.77$ & 0.14\\
+100.900 & $-26.48$ & $-26.69$ & 0.21\\
+100.950 & $-33.13$ & $-33.39$ & 0.26\\
+101.300 & $-31.63$ & $-31.85$ & 0.22\\
+101.600 & $-44.99$ & $-45.01$ & 0.02\\
+101.700 & $-22.51$ & $-22.75$ & 0.24\\
+101.900 & $-70.87$ & $-71.03$ & 0.16\\\midrule
+\multicolumn{3}{@{}l}{Mean of the 16 frequencies} & 0.15\\\bottomrule
+\end{tabular}\end{table}
+
+\subsection{VHF/UHF Survey}
+The window was moved over 26 center frequencies between 89 and 439~MHz, with at least 8~s (71 waterfall frames) in each. For each window, the noise floor was estimated as the 20th percentile of the time-averaged bins, after exclusion of 24 bins at each edge, and a bin was considered occupied if its average exceeded the floor by 6~dB. The procedure follows the threshold-based concept of spectrum occupancy in Recommendation ITU-R SM.1880~\cite{sm1880}, but the short observation time makes the results a snapshot, not an occupancy statistic. Table~\ref{tab:survey} summarizes them.
+
+\begin{table}[!t]\centering\caption{Summary of the VHF/UHF Survey}\label{tab:survey}
+\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}lcccc@{}}\toprule
+Band (MHz) & Win. & Floor & Peak & Occupied\\
+& & (dBFS/bin) & (dBFS/bin) & bins (\%)\\\midrule
+FM broadcast, 88--108 & 10 & $-80.0$ to $-78.8$ & $-31.0$ & 23.5\\
+Aeronautical, 118--136 & 9 & $-81.5$ to $-79.8$ & $-57.3$ & 0.3\\
+Satellite, 136.5--138.5 & 1 & $-81.3$ & $-74.7$ & 0.1\\
+Amateur, 144--146 & 1 & $-83.2$ & $-49.8$ & 3.6\\
+Amateur, 146--148 & 1 & $-80.8$ & $-74.4$ & 0.1\\
+Maritime, 155.8--157.8 & 1 & $-81.3$ & $-74.1$ & 0.1\\
+UHF, 432.9--434.9 & 1 & $-81.4$ & $-67.7$ & 0.1\\
+Amateur, 435--437 & 1 & $-81.4$ & $-75.4$ & 0.0\\
+Amateur, 438--440 & 1 & $-80.3$ & $-61.4$ & 1.0\\\bottomrule
+\end{tabular}\end{table}
+
+\begin{figure*}[!t]\centering\includegraphics{fm}\caption{Received power in each 200~kHz channel of the FM band. Blue bars are local maxima above the detection threshold, 6~dB over the noise level of $-59.2$~dBFS. The strongest channels are labeled.}\label{fig:fm}\end{figure*}
+
+The FM broadcast band concentrates the activity, as expected in an urban area. Fig.~\ref{fig:fm} shows the power in each of the 100 channels. With the noise level of $-59.2$~dBFS per channel, given by the lower quintile, and a threshold 6~dB higher, 23 channels are local maxima above the threshold. The strongest, at 101.7~MHz, was 45.8~dB above the noise. These channels are candidates, since images and intermodulation products of the receiver were not excluded and no comparison with licensing records was made.
+
+Outside the FM band, activity was sporadic. The largest average level was found at 145.350~MHz, in the amateur band, 33~dB above the floor. In the aeronautical band, a signal at 124.393~MHz reached 23~dB. The window at 137.5~MHz, used by meteorological satellites, showed no significant signal, but the observation was not synchronized with a satellite pass. The floors of different windows should not be compared as ambient noise, because the tuner gain was automatic and may change with the band.
+
+\subsection{Demodulation of Broadcast FM}
+Two broadcast signals were demodulated by the station for 20~s each. No audio block was lost in 716 and 714 blocks. The power in the 256~kHz channel was $-20.9$~dBFS at 100.9~MHz and $-14.9$~dBFS at 101.7~MHz. Fig.~\ref{fig:wfm} shows the power spectral densities of the demodulated audio. Both decrease with frequency and fall sharply above 15~kHz, with no visible residue of the 19~kHz pilot, which would alias to 13~kHz after decimation to 32~kHz.
+
+\begin{figure}[!t]\centering\includegraphics{wfm}\caption{Power spectral density of 20~s of demodulated audio from two FM stations, relative to the respective maximum.}\label{fig:wfm}\end{figure}
+
+\section{Discussion}\label{sec:disc}
+\subsection{Where to Divide the Processing}
+The results support the division adopted. In the operating station, the fixed cost is equivalent to 50 narrowband listeners, so the marginal cost of a listener is not what limits the service. For 20 listeners, the output traffic of 13.3~Mbit/s is a more probable restriction. Transmitting I/Q samples costs more than transmitting audio: a monaural 16-bit stream at the same rate would use half of the channel traffic, and compressed audio much less. In return, the listener receives the signal before demodulation, which is what matters for teaching and measurement. The bandwidth of a filter, the effect of a detuned SSB receiver, or the constellation of a digital mode can be explored on real signals and on an individual basis, without affecting other users.
+
+WFM is the exception. Its 256~kHz channel would require about 8~Mbit/s per listener as 16-bit I/Q, so demodulation is performed at the station, at a cost of about seven narrowband listeners. A shared demodulator for listeners tuned to the same broadcast station would be a direct optimization, since the audio is identical.
+
+\subsection{Use in Teaching and Experimentation}
+Because the page, the station, and the protocol are small and separate, each can be replaced. A signal processing course can use the channel I/Q recordings as input to assignments. A programming exercise can implement a new client from the frame description in Table~\ref{tab:frames}. The measurements of Section~\ref{sec:case} are themselves an example of this use, since they were obtained by a script of a few dozen lines without access to the station computer. No learning outcome was measured, and claims of educational effectiveness would require a specific study.
+
+\subsection{Limitations}
+The results have the following limitations.
+\begin{itemize}
+\item \emph{Receiver.} Levels are relative to full scale. Absolute power, noise figure, and field strength require calibration of the gain, cable, and antenna, with the tuner in manual gain. The 8-bit converter and the absence of preselection also make the receiver subject to intermodulation from strong FM stations.
+\item \emph{Shared window.} All listeners share the same 2.048~MHz. A change of band affects everyone, and the platform mitigates this only by policy.
+\item \emph{Time and place.} The case study covers one site and about 15~minutes. Occupancy and urban noise require long observations at different hours.
+\item \emph{HF.} Coverage below 28.8~MHz is implemented, but it was not evaluated. Reception in that range was weak in preliminary use of the station with the present antenna and direct sampling.
+\item \emph{Real digital signals.} The decoders were characterized with synthetic signals in white noise. Fading, interference, and variations of manual keying were not included.
+\item \emph{Load test.} The station was measured with up to 8 listeners originating from a single client, so different network paths were not represented.
+\end{itemize}
+
+\section{Conclusion}\label{sec:conc}
+This paper presented \sdr, a web platform for visualization, channelization, and demodulation of radio signals with a low-cost receiver. A single forward transform per block serves all listeners, and the browser completes the processing from an individual complex baseband channel. The implementation reproduces a direct down-converter within $-85.8$~dB, and in an operating station each narrowband listener increased the load by 1.05 percentage points over a fixed cost of 52.4\%. Through the public interface, it was possible to survey the VHF and UHF bands, identify 23 candidate FM channels, and verify that the two outputs of the station agree within 0.26~dB.
+
+Future work includes correction of the de-emphasis response, improvement of PSK31 acquisition and Morse detection, amplitude calibration, long-term occupancy measurements, and reception of meteorological satellites scheduled by pass prediction. A network of stations with the same protocol would also allow simultaneous observations from different places.
+
+\section*{Data and Code Availability}
+The source code of \sdr{} is available at \url{https://github.com/rmayormartins/ifsc-sdr}, and a public instance at \url{https://rmayormartins.github.io/ifsc-sdr/}. The scripts and data that generate the figures of this paper are available in the same repository, in the folder \texttt{paper}. The code is distributed under the MIT License, except for the embedded WebUSB driver, which is distributed under the Apache License 2.0.
+
+\section*{Author Contributions}
+R. M. Martins led the work. All authors took part in the implementation of the scripts, in the construction and adjustment of the station, and in the review of the manuscript.
+
+\section*{Acknowledgment}
+The authors thank the developers of IFSCSDR~\cite{ifscsdr}, a web receiver developed by students at IFSC that inspired this work, and Jacobo Tarr\'io, author of the WebUSB driver used in the local mode. This research received no external funding. The authors used Claude (Anthropic) to refine ideas, to draft and revise the text, and to assist in software development and in the execution of the experiments. The authors take full responsibility for the content.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+\end{document}
